@@ -8,13 +8,16 @@
     "./app/errors": "./src/app/errors.ts",
     "./app/shell": "./src/app/shell.ts",
     "./environment/service": "./src/environment/service.ts",
+    "./filesystem/artifact-plan": "./src/filesystem/artifact-plan.ts",
     "./filesystem/artifact-writer": "./src/filesystem/artifact-writer.ts",
+    "./filesystem/errors": "./src/filesystem/errors.ts",
     "./filesystem/owned-file": "./src/filesystem/owned-file.ts",
     "./filesystem/path-safety": "./src/filesystem/path-safety.ts",
     "./filesystem/service": "./src/filesystem/service.ts",
     "./node/environment": "./src/node/environment.ts",
     "./node/file-system": "./src/node/file-system.ts",
-    "./yaml/load-stack-spec": "./src/yaml/load-stack-spec.ts"
+    "./yaml/load-stack-spec": "./src/yaml/load-stack-spec.ts",
+    "./yaml/stringify-stack-spec": "./src/yaml/stringify-stack-spec.ts"
   },
   "scripts": {
     "build": "vp pack",

@@ -18,6 +18,7 @@ import { ConfigDecodeError, YamlParseError } from "../yaml/load-stack-spec.ts";
 import {
   FileWriteError,
   OverwriteConflictError,
+  PlanInspectionError,
   UnsafeOutputPathError,
 } from "../filesystem/errors.ts";
 import { FileSystemOpError } from "../filesystem/service.ts";
@@ -29,6 +30,7 @@ export {
   YamlParseError,
   FileWriteError,
   OverwriteConflictError,
+  PlanInspectionError,
   UnsafeOutputPathError,
 };
 
@@ -140,6 +142,7 @@ export type AppError =
   | RenderFailedError
   | UnsafeOutputPathError
   | OverwriteConflictError
+  | PlanInspectionError
   | FileWriteError;
 
 /** Map a low-level filesystem operation failure onto the app taxonomy. */
@@ -184,6 +187,7 @@ export function exitCodeFor(error: AppError): number {
     case "RenderFailedError":
     case "UnsafeOutputPathError":
     case "OverwriteConflictError":
+    case "PlanInspectionError":
     case "FileWriteError":
       return EXIT_FILESYSTEM_FAILURE;
   }

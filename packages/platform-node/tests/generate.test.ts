@@ -13,7 +13,7 @@ import * as nodePath from "node:path";
 import { decodeUnknownResult } from "@klyro/core/schema/parse";
 import { Binding as BindingSchema } from "@klyro/core/schema/binding";
 import { ProviderDescriptor as ProviderDescriptorSchema } from "@klyro/core/schema/provider";
-import { v01ComposeDeploymentProfile } from "@klyro/renderer-compose/model/profile";
+import type { ComposeDeploymentProfile } from "@klyro/renderer-compose/model/profile";
 import { renderArtifacts } from "@klyro/renderer-compose/render/render-artifacts";
 import { FileSystemLayer } from "../src/node/file-system.ts";
 import {
@@ -168,6 +168,38 @@ const v01Catalog = {
   ],
 };
 
+/**
+ * Test-owned mirror of the curated v0.1 Compose deployment profile (the real
+ * one ships from `@klyro/catalog` per ADR-0005 IMP-003; this package's tests
+ * stay self-contained, mirroring curated data exactly like the catalog above).
+ */
+const fixtureProfile: ComposeDeploymentProfile = {
+  entries: [
+    {
+      provider: "hermes",
+      service: "hermes",
+      image: "ghcr.io/klyro/hermes:v0.1.0",
+      ports: [{ container: 8080, host: 8080 }],
+    },
+    {
+      provider: "mnemosyne",
+      service: "mnemosyne",
+      image: "ghcr.io/klyro/mnemosyne:v0.1.0",
+    },
+    {
+      provider: "telegram",
+      service: "telegram-gateway",
+      image: "ghcr.io/klyro/telegram-gateway:v0.1.0",
+    },
+    {
+      provider: "hermes-webui",
+      service: "hermes-webui",
+      image: "ghcr.io/klyro/hermes-webui:v0.1.0",
+      ports: [{ container: 3000, host: 3000 }],
+    },
+  ],
+};
+
 const supportedStackYaml = `
 apiVersion: klyro.dev/v1alpha1
 kind: AgentStack
@@ -217,12 +249,7 @@ describe("runComposeGenerationWorkflow — six-stage happy path", () => {
 
     const result = await Effect.runPromise(
       Effect.provide(
-        runComposeGenerationWorkflow(
-          v01Catalog,
-          v01ComposeDeploymentProfile,
-          configPath,
-          projectDir,
-        ),
+        runComposeGenerationWorkflow(v01Catalog, fixtureProfile, configPath, projectDir),
         FileSystemLayer,
       ),
     );
@@ -260,12 +287,7 @@ describe("runComposeGenerationWorkflow — six-stage happy path", () => {
     const run = (projectDir: string) =>
       Effect.runPromise(
         Effect.provide(
-          runComposeGenerationWorkflow(
-            v01Catalog,
-            v01ComposeDeploymentProfile,
-            configPath,
-            projectDir,
-          ),
+          runComposeGenerationWorkflow(v01Catalog, fixtureProfile, configPath, projectDir),
           FileSystemLayer,
         ),
       );
@@ -305,12 +327,7 @@ describe("generation failure seams", () => {
     const failure = await Effect.runPromise(
       Effect.flip(
         Effect.provide(
-          runComposeGenerationWorkflow(
-            v01Catalog,
-            v01ComposeDeploymentProfile,
-            configPath,
-            blockedRoot,
-          ),
+          runComposeGenerationWorkflow(v01Catalog, fixtureProfile, configPath, blockedRoot),
           FileSystemLayer,
         ),
       ),
@@ -336,12 +353,7 @@ describe("generation failure seams", () => {
     const failure = await Effect.runPromise(
       Effect.flip(
         Effect.provide(
-          runComposeGenerationWorkflow(
-            v01Catalog,
-            v01ComposeDeploymentProfile,
-            configPath,
-            projectDir,
-          ),
+          runComposeGenerationWorkflow(v01Catalog, fixtureProfile, configPath, projectDir),
           FileSystemLayer,
         ),
       ),
@@ -401,10 +413,10 @@ describe("pipeline composition", () => {
     const validateOnly = defaultPipeline(v01Catalog);
     expect(validateOnly.generate).toBeUndefined();
 
-    const generating = defaultPipeline(v01Catalog, { profile: v01ComposeDeploymentProfile });
+    const generating = defaultPipeline(v01Catalog, { profile: fixtureProfile });
     expect(generating.generate).toBeDefined();
     // The standalone stage builder exposes the same contract.
-    expect(Object.keys(composeGenerateStages(v01ComposeDeploymentProfile)).sort()).toEqual([
+    expect(Object.keys(composeGenerateStages(fixtureProfile)).sort()).toEqual([
       "plan",
       "render",
       "write",

@@ -11,7 +11,8 @@
  *
  * Design constraints honored here:
  * - US-07: adding a provider never requires editing the renderer. Callers pass
- *   profiles as data; this package ships only the curated v0.1 constant below.
+ *   profiles as data; the curated v0.1 profile ships from `@klyro/catalog`
+ *   (Phase 5, ADR-0005 IMP-003) and this package carries only the contract.
  * - Phase 4 exit criterion: no renderer logic selects runtimes. A profile is
  *   inert data keyed by provider id; nothing in this package inspects which
  *   runtime a stack chose.
@@ -58,41 +59,3 @@ export function profileEntryFor(
 ): ProviderDeploymentProfile | undefined {
   return profile.entries.find((entry) => entry.provider === providerId);
 }
-
-/**
- * Curated v0.1 Compose deployment profile (Hermes roadmap scope).
- *
- * Image versions are explicit (PRD Configuration and Serialization) and mirror
- * the versions contributed by the catalog bindings where those exist. Host
- * publication follows v0.1 policy: the agent API (8080) and the WebUI (3000)
- * are user-facing; Mnemosyne and the Telegram gateway are network-internal.
- *
- * Phase 5 note: the CLI may source this data from `@klyro/catalog` instead;
- * the planner consumes the shape above either way.
- */
-export const v01ComposeDeploymentProfile: ComposeDeploymentProfile = {
-  entries: [
-    {
-      provider: "hermes",
-      service: "hermes",
-      image: "ghcr.io/klyro/hermes:v0.1.0",
-      ports: [{ container: 8080, host: 8080 }],
-    },
-    {
-      provider: "mnemosyne",
-      service: "mnemosyne",
-      image: "ghcr.io/klyro/mnemosyne:v0.1.0",
-    },
-    {
-      provider: "telegram",
-      service: "telegram-gateway",
-      image: "ghcr.io/klyro/telegram-gateway:v0.1.0",
-    },
-    {
-      provider: "hermes-webui",
-      service: "hermes-webui",
-      image: "ghcr.io/klyro/hermes-webui:v0.1.0",
-      ports: [{ container: 3000, host: 3000 }],
-    },
-  ],
-};
