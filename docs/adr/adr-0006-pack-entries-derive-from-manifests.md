@@ -75,7 +75,7 @@ benefit in v0.1.
    declared npm dependencies and works through npm, `npx`, and `pnpm dlx`
    before any sibling package is published.
 5. **Every full build proves shippability.** The root build chain runs
-   `check-goldens → check-pack-manifests → vp run -r build → pack-smoke`;
+   `check-goldens → check-pack-manifests → pnpm -r build → pack-smoke`;
    `scripts/pack-smoke.ts` packs real tarballs, verifies the publishConfig
    rewrite landed, ESM-imports every published subpath of every library,
    clean-installs the CLI tarball into a throwaway consumer, and drives it
@@ -147,7 +147,13 @@ benefit in v0.1.
   test runs it inside the target project directory.
 - IMP-004: Validation evidence at adoption: `vp run build` green
   (goldens + manifest gate + five package builds + 60-check pack-smoke),
-  `vp check` and `vp test` green.
+  `vp check` and `vp test` green. The build path deliberately keeps the
+  two gates as cached Vite+ tasks but runs recursion and smoke outside
+  Vite Task (`pnpm -r build`, then `node scripts/pack-smoke.ts` directly):
+  vite-plus 0.2.9 rejects a per-task `cache: false`, and inlining this
+  chain into its task graph both replays stale output (the smoke task's
+  empty fingerprint) and, via root-script self-recursion pruning, lets
+  pack-smoke start before the recursive builds finish on cold caches.
 
 ## References
 

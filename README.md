@@ -44,11 +44,15 @@ vp run build        # full release-shaped build (see below)
 2. `check-pack-manifests` — verifies one shared release version and that
    every package's publish-time exports map is exactly the derivation from
    its development exports map (ADR-0006);
-3. `vp run -r build` — builds every publishable package through `vp pack`
-   in dependency order;
-4. `pack-smoke` — packs real tarballs, validates their export maps and ESM
-   imports, clean-installs the CLI into a throwaway project, and runs it
-   through validate → plan → generate including documented failure codes.
+3. `pnpm -r build` — builds every publishable package through `vp pack`
+   in dependency order (pnpm's topological recursion, outside Vite Task's
+   scheduler);
+4. `pack-smoke` (invoked directly as `node scripts/pack-smoke.ts`, so it
+   always executes against the fully built tree instead of replaying
+   cached output) — packs real tarballs, validates their export maps and
+   ESM imports, clean-installs the CLI into a throwaway project, and runs
+   it through validate → plan → generate including documented failure
+   codes.
 
 ## Repository layout
 
@@ -64,5 +68,6 @@ docs/adr/                architecture decision records
 
 Pack entry points are derived mechanically from each package's manifest;
 see [ADR-0006](docs/adr/adr-0006-pack-entries-derive-from-manifests.md).
-Before cutting a release, run `vp run check-clean-worktree`; publishing
-itself is performed by the documented procedure once versions go live.
+Before cutting a release, run `vp run --no-cache check-clean-worktree`
+(uncached, so the guard always executes); publishing itself is performed
+by the documented procedure once versions go live.

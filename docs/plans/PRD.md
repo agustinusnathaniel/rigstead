@@ -1130,7 +1130,7 @@ Expected orchestration:
 ```text
 vp check
 vp test
-vp run -r build
+pnpm build
 ```
 
 Task caching must be enabled only for deterministic, side-effect-free tasks with correctly defined inputs and outputs.
@@ -1298,7 +1298,7 @@ The repository’s canonical verification interface is:
 ```text
 vp check
 vp test
-vp run -r build
+pnpm build
 ```
 
 CI and contributor documentation must use these commands unless a narrower package-scoped command is required.

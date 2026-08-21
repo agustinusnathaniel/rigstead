@@ -25,9 +25,10 @@
  * subpath; full registry-level installation is part of the documented
  * publishing procedure.
  *
- * Requires a prior `vp run -r build`. Wired as the uncached `pack-smoke`
- * Vite+ task on the root build path. Exits nonzero on the first broken
- * expectation; on failure the scratch directory is kept and printed.
+ * Requires a prior recursive package build (`pnpm -r build`, run by the
+ * root `build` script before this script). Also wired as the uncached
+ * `pack-smoke` Vite+ task for standalone use. Exits nonzero on the first
+ * broken expectation; on failure the scratch directory is kept and printed.
  */
 import { spawn } from "node:child_process";
 import { mkdir, mkdtemp, readFile, readdir, rm, symlink, writeFile } from "node:fs/promises";
@@ -151,7 +152,7 @@ try {
   const missingDist = builtDirs.filter(({ files }) => files.length === 0).map(({ pkg }) => pkg);
   if (missingDist.length > 0) {
     throw new Error(
-      `missing dist/ output for ${missingDist.join(", ")}; run \`vp run -r build\` first`,
+      `missing dist/ output for ${missingDist.join(", ")}; run \`pnpm -r build\` first`,
     );
   }
 
