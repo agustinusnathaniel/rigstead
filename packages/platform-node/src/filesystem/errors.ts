@@ -1,0 +1,66 @@
+/**
+ * Typed filesystem failures surfaced by the safe artifact writer
+ * (PRD "Representative typed errors": UnsafeOutputPathError,
+ * OverwriteConflictError, FileWriteError). Each carries a stable `KL-FS-###`
+ * code so the CLI can map them to exit codes in Phase 5 without string
+ * matching.
+ */
+import { Data } from "effect";
+
+/**
+ * An artifact target escapes the project root (absolute path, traversal, or a
+ * symlink hop that would leave the root).
+ */
+export class UnsafeOutputPathError extends Data.TaggedError("UnsafeOutputPathError")<{
+  readonly code: "KL-FS-001";
+  readonly path: string;
+  readonly message: string;
+}> {
+  constructor(options: { readonly path: string; readonly message: string }) {
+    super({ code: "KL-FS-001", ...options });
+  }
+}
+
+/** One existing destination that the selected overwrite policy forbids. */
+export interface OverwriteConflict {
+  readonly path: string;
+  /** Whether Klyro manages (generated) the existing file. */
+  readonly owned: boolean;
+}
+
+/**
+ * The write policy refused at least one overwrite; reported before any byte
+ * is written (PRD Safe Filesystem Behavior: conflicts detected first).
+ */
+export class OverwriteConflictError extends Data.TaggedError("OverwriteConflictError")<{
+  readonly code: "KL-FS-002";
+  readonly conflicts: Array<OverwriteConflict>;
+  readonly message: string;
+}> {
+  constructor(options: { readonly conflicts: Array<OverwriteConflict> }) {
+    const listed = options.conflicts.map((conflict) => conflict.path).join(", ");
+    super({
+      code: "KL-FS-002",
+      ...options,
+      message:
+        `Refusing to overwrite ${options.conflicts.length} file(s) under the current ` +
+        `overwrite policy: ${listed}.`,
+    });
+  }
+}
+
+/** A low-level write/rename/cleanup step failed mid-application. */
+export class FileWriteError extends Data.TaggedError("FileWriteError")<{
+  readonly code: "KL-FS-003";
+  readonly path: string;
+  readonly message: string;
+  readonly cause: unknown;
+}> {
+  constructor(options: { readonly path: string; readonly cause: unknown }) {
+    super({
+      code: "KL-FS-003",
+      ...options,
+      message: `Failed to write "${options.path}".`,
+    });
+  }
+}
