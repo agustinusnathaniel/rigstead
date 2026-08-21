@@ -17,3 +17,4 @@ consequences, alternatives, implementation notes, and references.
 | [ADR-0002](adr-0002-pin-provider-and-binding-literal-unions.md)          | Pin ProviderStatus and BindingKind literal unions at the schema level | Accepted |
 | [ADR-0003](adr-0003-canonical-json-in-core-yaml-at-platform-boundary.md) | Canonical JSON in core; YAML conversion at the platform boundary      | Accepted |
 | [ADR-0004](adr-0004-binding-selection-self-binding-fallback.md)          | Binding selection — external bindings win over self-binding fallbacks | Accepted |
+| [ADR-0005](adr-0005-platform-node-composes-renderer.md)                  | Platform-node composes the Compose renderer behind a stage seam       | Accepted |
