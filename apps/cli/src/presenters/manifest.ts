@@ -32,6 +32,13 @@ function formatEnvironmentVariables(plan: DeploymentPlan): string {
   return `environment variables (${plan.environmentReferences.length}): ${names}`;
 }
 
+/** One compact line per chosen binding, in the resolver's canonical order. */
+function bindingLines(stack: ResolvedStack): Array<string> {
+  return stack.chosenBindings.map(
+    (binding) => `  ${binding.bindingId} -> ${binding.targetCapability} (${binding.integration})`,
+  );
+}
+
 /**
  * Human-readable plan: topology summary first (US-04), then the per-artifact
  * manifest, then unified diffs verbatim for anything that would change.
@@ -42,6 +49,9 @@ export function renderPlanHuman(data: PlanSummaryData): string {
   lines.push(
     `services (${data.plan.logicalServices.length}): ${data.plan.logicalServices.map((service) => service.name).join(", ") || "none"}`,
   );
+  // US-04: the plan identifies each chosen runtime-specific binding.
+  lines.push(`bindings (${data.stack.chosenBindings.length}):`);
+  lines.push(...bindingLines(data.stack));
   lines.push(formatEnvironmentVariables(data.plan));
   if (data.plan.volumes.length > 0) {
     const names = [...new Set(data.plan.volumes.map((volume) => volume.name))].join(", ");
@@ -87,6 +97,11 @@ export function renderPlanJson(data: PlanSummaryData): string {
     services: data.plan.logicalServices.map((service) => ({
       name: service.name,
       provider: service.provider,
+    })),
+    bindings: data.stack.chosenBindings.map((binding) => ({
+      integration: binding.integration,
+      bindingId: binding.bindingId,
+      targetCapability: binding.targetCapability,
     })),
     environmentVariables: data.plan.environmentReferences.map((reference) => ({
       name: reference.name,

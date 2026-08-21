@@ -26,6 +26,20 @@ export interface Failed {
 export type Outcome<A> = Succeeded<A> | Failed;
 
 /**
+ * Structural guard for genuine {@link AppError} members. Every taxonomy class
+ * is a `Data.TaggedError` with a string `_tag` and a stable string `code`
+ * (`KL-*-###`); a rejection lacking that shape cannot come from the typed
+ * error channel and is treated as a defect.
+ */
+function isAppErrorShaped(cause: unknown): cause is AppError {
+  if (typeof cause !== "object" || cause === null) {
+    return false;
+  }
+  const candidate = cause as { _tag?: unknown; code?: unknown };
+  return typeof candidate._tag === "string" && typeof candidate.code === "string";
+}
+
+/**
  * Run a workflow to a plain promise at this edge only. No other module in
  * the CLI calls `Effect.runPromise`.
  */
@@ -36,8 +50,12 @@ export async function runAppEffect<A>(
     const value = await Effect.runPromise(Effect.provide(effect, FileSystemLayer));
     return { _tag: "Succeeded", value };
   } catch (cause) {
-    // The error channel is fully typed (`AppError`); anything else is a
-    // defect and deliberately escapes to main's unexpected-error handler.
-    return { _tag: "Failed", error: cause as AppError };
+    // Only typed failures are captured into the Failure channel; anything
+    // else is a defect that deliberately escapes unwrapped to main's
+    // unexpected-error handler so internal bugs exit 1, not 0.
+    if (isAppErrorShaped(cause)) {
+      return { _tag: "Failed", error: cause };
+    }
+    throw cause;
   }
 }

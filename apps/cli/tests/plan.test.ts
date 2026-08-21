@@ -69,6 +69,12 @@ describe("klyro plan — fresh directory", () => {
     expect(run.stdout).toContain("services (4): hermes, mnemosyne, telegram-gateway, hermes-webui");
     expect(run.stdout).toContain("OPENROUTER_API_KEY (secret)");
     expect(run.stdout).toContain("hermes:8080/tcp");
+
+    // US-04: the plan identifies each chosen runtime-specific binding.
+    expect(run.stdout).toContain("bindings (3):");
+    expect(run.stdout).toContain("  mnemosyne-native -> hermes-memory-provider (mnemosyne)");
+    expect(run.stdout).toContain("  telegram-gateway-native -> agent-runtime (telegram)");
+    expect(run.stdout).toContain("  hermes-webui-native -> agent-runtime (hermes-webui)");
   });
 
   it("is byte-stable across repeated runs on identical inputs + disk state", async () => {
@@ -85,6 +91,36 @@ describe("klyro plan — fresh directory", () => {
 });
 
 describe("klyro plan — existing project states", () => {
+  it("identifies chosen runtime-specific bindings in --json mode (US-04)", async () => {
+    const { root, specPath } = await scenario();
+    const outDir = nodePath.join(root, "project");
+
+    const run = await runCli(["plan", specPath, "--out", outDir, "--json"]);
+    expect(run.code).toBe(0);
+    const document = JSON.parse(run.stdout) as {
+      bindings: Array<{ integration: string; bindingId: string; targetCapability: string }>;
+    };
+    // Records carry the ChosenBinding schema field names, in the resolver's
+    // canonical order.
+    expect(document.bindings).toEqual([
+      {
+        integration: "mnemosyne",
+        bindingId: "mnemosyne-native",
+        targetCapability: "hermes-memory-provider",
+      },
+      {
+        integration: "telegram",
+        bindingId: "telegram-gateway-native",
+        targetCapability: "agent-runtime",
+      },
+      {
+        integration: "hermes-webui",
+        bindingId: "hermes-webui-native",
+        targetCapability: "agent-runtime",
+      },
+    ]);
+  });
+
   it("shows overwrite with diff body for modified owned files and skip for unchanged ones", async () => {
     const { root, specPath } = await scenario();
     const outDir = nodePath.join(root, "project");
