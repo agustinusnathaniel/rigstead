@@ -7,6 +7,7 @@
  * exercise exactly what production resolution receives.
  */
 import { decodeUnknownResult } from "../src/schema/parse.ts";
+import { Binding, type Binding as BindingType } from "../src/schema/binding.ts";
 import {
   ProviderDescriptor,
   type ProviderDescriptor as ProviderDescriptorType,
@@ -15,8 +16,10 @@ import { StackSpec, type StackSpec as StackSpecType } from "../src/schema/stack-
 
 const decodeDescriptor = decodeUnknownResult(ProviderDescriptor);
 const decodeSpec = decodeUnknownResult(StackSpec);
+const decodeBinding = decodeUnknownResult(Binding);
 
-function descriptor(input: unknown): ProviderDescriptorType {
+/** Decode-or-throw helper for ad-hoc test descriptors (branded types). */
+export function makeDescriptor(input: unknown): ProviderDescriptorType {
   const result = decodeDescriptor(input);
   if (result._tag !== "Success") {
     throw new Error(`invalid provider fixture: ${JSON.stringify(input)}`);
@@ -24,12 +27,30 @@ function descriptor(input: unknown): ProviderDescriptorType {
   return result.success;
 }
 
-function spec(input: unknown): StackSpecType {
+/** Decode-or-throw helper for ad-hoc test specifications. */
+export function makeSpec(input: unknown): StackSpecType {
   const result = decodeSpec(input);
   if (result._tag !== "Success") {
     throw new Error(`invalid stack fixture: ${JSON.stringify(input)}`);
   }
   return result.success;
+}
+
+/** Decode-or-throw helper for ad-hoc test bindings. */
+export function makeBinding(input: unknown): BindingType {
+  const result = decodeBinding(input);
+  if (result._tag !== "Success") {
+    throw new Error(`invalid binding fixture: ${JSON.stringify(input)}`);
+  }
+  return result.success;
+}
+
+function descriptor(input: unknown): ProviderDescriptorType {
+  return makeDescriptor(input);
+}
+
+function spec(input: unknown): StackSpecType {
+  return makeSpec(input);
 }
 
 /** The v0.1 proof catalog: runtime + memory + two interfaces. */
@@ -78,6 +99,22 @@ export const hermesWebui = descriptor({
 });
 
 /**
+ * Configuration-only model provider present in the fixture catalog so that
+ * `supportedStack`'s `spec.model.provider` reference resolves against it
+ * (KL-RES-003 model-provider validation).
+ */
+export const openrouter = descriptor({
+  id: "openrouter",
+  kind: "service",
+  displayName: "OpenRouter",
+  description: "External hosted model API used as Hermes' model provider.",
+  status: "supported",
+  providesCapabilities: ["model-access"],
+  requiresCapabilities: [],
+  documentationReferences: ["https://openrouter.ai/docs"],
+});
+
+/**
  * Negative-case-only descriptor: requires a capability (`persistent-plugin-directory`)
  * that no catalog provider supplies, so any selection containing it must fail.
  */
@@ -99,6 +136,7 @@ export const catalog: Array<ProviderDescriptorType> = [
   telegram,
   hermesWebui,
   openclawBridge,
+  openrouter,
 ];
 
 /**
@@ -145,6 +183,26 @@ export const missingCapabilityStack = spec({
   spec: {
     runtime: { provider: "hermes" },
     interfaces: [{ provider: "openclaw-bridge" }],
+    deployment: { renderer: "compose" },
+  },
+});
+
+/**
+ * Unsupported fixture: `spec.model.provider` references a provider absent
+ * from the catalog (KL-RES-003).
+ */
+export const unknownModelProviderStack = spec({
+  apiVersion: "klyro.dev/v1alpha1",
+  kind: "AgentStack",
+  metadata: { name: "personal-agent" },
+  spec: {
+    runtime: { provider: "hermes" },
+    interfaces: [],
+    model: {
+      provider: "ghost-gpt",
+      model: "ghost/example-model",
+      credential: { environment: "GHOST_API_KEY" },
+    },
     deployment: { renderer: "compose" },
   },
 });
