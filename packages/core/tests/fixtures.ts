@@ -6,13 +6,12 @@
  * Fixtures are plain data decoded through the canonical schemas, so tests
  * exercise exactly what production resolution receives.
  */
+import { decodeUnknownResult } from "../src/schema/parse.ts";
 import {
   ProviderDescriptor,
-  StackSpec,
-  decodeUnknownResult,
   type ProviderDescriptor as ProviderDescriptorType,
-  type StackSpec as StackSpecType,
-} from "../src/index.ts";
+} from "../src/schema/provider.ts";
+import { StackSpec, type StackSpec as StackSpecType } from "../src/schema/stack-spec.ts";
 
 const decodeDescriptor = decodeUnknownResult(ProviderDescriptor);
 const decodeSpec = decodeUnknownResult(StackSpec);

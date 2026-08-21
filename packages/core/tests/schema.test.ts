@@ -1,16 +1,12 @@
 import { describe, expect, it } from "vite-plus/test";
-import {
-  ArtifactSet,
-  Binding,
-  canonicalJsonStringify,
-  decodeUnknownResult,
-  encodeResult,
-  formatIssueMessage,
-  ProviderDescriptor,
-  ResolvedStack,
-  DeploymentPlan,
-  StackSpec,
-} from "../src/index.ts";
+import { ArtifactSet } from "../src/schema/artifact-set.ts";
+import { Binding } from "../src/schema/binding.ts";
+import { DeploymentPlan } from "../src/schema/deployment-plan.ts";
+import { decodeUnknownResult, encodeResult, formatIssueMessage } from "../src/schema/parse.ts";
+import { ProviderDescriptor } from "../src/schema/provider.ts";
+import { ResolvedStack } from "../src/schema/resolved-stack.ts";
+import { canonicalJsonStringify } from "../src/schema/serialize.ts";
+import { StackSpec } from "../src/schema/stack-spec.ts";
 
 const strictDecode = decodeUnknownResult(StackSpec);
 
@@ -155,6 +151,17 @@ describe("ProviderDescriptor", () => {
   it("decodes a valid descriptor", () => {
     const result = decodeUnknownResult(ProviderDescriptor)(descriptor);
     expect(result._tag).toBe("Success");
+  });
+
+  it("rejects unknown status literals with a stable error", () => {
+    const result = decodeUnknownResult(ProviderDescriptor)({ ...descriptor, status: "archived" });
+    expect(result._tag).toBe("Failure");
+    if (result._tag === "Failure") {
+      expect(issuePaths(result.failure)).toContain("status");
+      expect(formatIssueMessage(result.failure)).toContain(
+        'Expected "experimental" | "supported" | "deprecated"',
+      );
+    }
   });
 
   it("rejects unknown fields and invalid capability names", () => {
