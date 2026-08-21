@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// Executable shim for the klyro bin entry. Node >= 24 executes TypeScript
-// sources directly (native type stripping), so the shim only needs to import
-// the real CLI entry point.
+// Development launcher: runs the CLI straight from TypeScript sources via
+// Node's native type stripping (Node >= 24). The SHIPPED executable is the
+// packed `dist/main.js` (see the `bin` field); this shim exists only so the
+// unbuilt workspace stays runnable during development.
 import "../src/main.ts";

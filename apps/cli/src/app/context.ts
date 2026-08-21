@@ -57,13 +57,31 @@ export function cliValidatePipeline(): StackPipeline {
 
 /** Package version, surfaced by `klyro --version` (single source of truth). */
 export function cliVersion(): string {
-  // Read synchronously once at the process edge; the path is relative to this
-  // module, so it works from source trees and packed installs alike.
-  const raw = readFileSync(new URL("../../package.json", import.meta.url), "utf8");
-  const parsed: unknown = JSON.parse(raw);
-  const version =
-    typeof parsed === "object" && parsed !== null && "version" in parsed
-      ? (parsed as { version: unknown }).version
-      : undefined;
-  return typeof version === "string" && version.length > 0 ? version : "0.0.0";
+  // Read synchronously once at the process edge. The manifest cannot be
+  // addressed by a fixed relative path: from sources it lives three levels
+  // up (apps/cli/package.json), from packed output one level up
+  // (<install>/node_modules/@klyro/cli/package.json). Walking upward until
+  // the @klyro/cli manifest is found covers source trees, npm/pnpm installs,
+  // and npx/dlx caches alike.
+  let directory = new URL(".", import.meta.url);
+  for (let depth = 0; depth < 10; depth += 1) {
+    try {
+      const parsed: unknown = JSON.parse(readFileSync(new URL("package.json", directory), "utf8"));
+      if (
+        typeof parsed === "object" &&
+        parsed !== null &&
+        "name" in parsed &&
+        (parsed as { name: unknown }).name === "@klyro/cli"
+      ) {
+        const version = "version" in parsed ? (parsed as { version: unknown }).version : undefined;
+        return typeof version === "string" && version.length > 0 ? version : "0.0.0";
+      }
+    } catch {
+      // No manifest at this level; keep walking up.
+    }
+    const parent = new URL("..", directory);
+    if (parent.href === directory.href) break;
+    directory = parent;
+  }
+  return "0.0.0";
 }

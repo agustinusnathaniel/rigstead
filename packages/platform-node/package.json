@@ -2,7 +2,11 @@
   "name": "@klyro/platform-node",
   "version": "0.1.0-alpha.0",
   "private": true,
+  "files": [
+    "dist"
+  ],
   "type": "module",
+  "sideEffects": false,
   "exports": {
     "./package.json": "./package.json",
     "./app/errors": "./src/app/errors.ts",
@@ -19,6 +23,64 @@
     "./yaml/load-stack-spec": "./src/yaml/load-stack-spec.ts",
     "./yaml/stringify-stack-spec": "./src/yaml/stringify-stack-spec.ts"
   },
+  "publishConfig": {
+    "exports": {
+      "./package.json": "./package.json",
+      "./app/errors": {
+        "types": "./dist/app/errors.d.ts",
+        "default": "./dist/app/errors.js"
+      },
+      "./app/shell": {
+        "types": "./dist/app/shell.d.ts",
+        "default": "./dist/app/shell.js"
+      },
+      "./environment/service": {
+        "types": "./dist/environment/service.d.ts",
+        "default": "./dist/environment/service.js"
+      },
+      "./filesystem/artifact-plan": {
+        "types": "./dist/filesystem/artifact-plan.d.ts",
+        "default": "./dist/filesystem/artifact-plan.js"
+      },
+      "./filesystem/artifact-writer": {
+        "types": "./dist/filesystem/artifact-writer.d.ts",
+        "default": "./dist/filesystem/artifact-writer.js"
+      },
+      "./filesystem/errors": {
+        "types": "./dist/filesystem/errors.d.ts",
+        "default": "./dist/filesystem/errors.js"
+      },
+      "./filesystem/owned-file": {
+        "types": "./dist/filesystem/owned-file.d.ts",
+        "default": "./dist/filesystem/owned-file.js"
+      },
+      "./filesystem/path-safety": {
+        "types": "./dist/filesystem/path-safety.d.ts",
+        "default": "./dist/filesystem/path-safety.js"
+      },
+      "./filesystem/service": {
+        "types": "./dist/filesystem/service.d.ts",
+        "default": "./dist/filesystem/service.js"
+      },
+      "./node/environment": {
+        "types": "./dist/node/environment.d.ts",
+        "default": "./dist/node/environment.js"
+      },
+      "./node/file-system": {
+        "types": "./dist/node/file-system.d.ts",
+        "default": "./dist/node/file-system.js"
+      },
+      "./yaml/load-stack-spec": {
+        "types": "./dist/yaml/load-stack-spec.d.ts",
+        "default": "./dist/yaml/load-stack-spec.js"
+      },
+      "./yaml/stringify-stack-spec": {
+        "types": "./dist/yaml/stringify-stack-spec.d.ts",
+        "default": "./dist/yaml/stringify-stack-spec.js"
+      }
+    },
+    "access": "public"
+  },
   "scripts": {
     "build": "vp pack",
     "check": "vp check",
@@ -34,5 +96,8 @@
     "@types/node": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:"
+  },
+  "engines": {
+    "node": ">=24.16.x"
   }
 }

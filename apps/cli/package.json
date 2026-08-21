@@ -4,11 +4,17 @@
   "private": true,
   "description": "Klyro command line interface: create, validate, plan, and generate self-hosted AI agent stacks.",
   "bin": {
-    "klyro": "./bin/klyro.js"
+    "klyro": "./dist/main.js"
   },
+  "files": [
+    "dist"
+  ],
   "type": "module",
   "exports": {
     "./package.json": "./package.json"
+  },
+  "publishConfig": {
+    "access": "public"
   },
   "scripts": {
     "build": "vp pack",
@@ -17,14 +23,15 @@
   },
   "dependencies": {
     "@clack/prompts": "catalog:",
+    "citty": "catalog:",
+    "effect": "catalog:",
+    "yaml": "catalog:"
+  },
+  "devDependencies": {
     "@klyro/catalog": "workspace:*",
     "@klyro/core": "workspace:*",
     "@klyro/platform-node": "workspace:*",
     "@klyro/renderer-compose": "workspace:*",
-    "citty": "catalog:",
-    "effect": "catalog:"
-  },
-  "devDependencies": {
     "@types/node": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:"

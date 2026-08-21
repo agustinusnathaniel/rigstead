@@ -18,3 +18,4 @@ consequences, alternatives, implementation notes, and references.
 | [ADR-0003](adr-0003-canonical-json-in-core-yaml-at-platform-boundary.md) | Canonical JSON in core; YAML conversion at the platform boundary      | Accepted |
 | [ADR-0004](adr-0004-binding-selection-self-binding-fallback.md)          | Binding selection — external bindings win over self-binding fallbacks | Accepted |
 | [ADR-0005](adr-0005-platform-node-composes-renderer.md)                  | Platform-node composes the Compose renderer behind a stage seam       | Accepted |
+| [ADR-0006](adr-0006-pack-entries-derive-from-manifests.md)               | Pack entries derive mechanically from package manifests               | Accepted |

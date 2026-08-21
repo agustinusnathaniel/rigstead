@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "vp run check-goldens && vp run -r build",
+    "build": "vp run check-goldens && vp run check-pack-manifests && vp run -r build && vp run pack-smoke",
     "test": "vp test",
     "check": "vp check",
     "prepare": "vp config"

@@ -2,7 +2,11 @@
   "name": "@klyro/core",
   "version": "0.1.0-alpha.0",
   "private": true,
+  "files": [
+    "dist"
+  ],
   "type": "module",
+  "sideEffects": false,
   "exports": {
     "./package.json": "./package.json",
     "./resolve": "./src/resolve.ts",
@@ -17,6 +21,56 @@
     "./schema/stack-spec": "./src/schema/stack-spec.ts",
     "./schema/version": "./src/schema/version.ts"
   },
+  "publishConfig": {
+    "exports": {
+      "./package.json": "./package.json",
+      "./resolve": {
+        "types": "./dist/resolve.d.ts",
+        "default": "./dist/resolve.js"
+      },
+      "./schema/artifact-set": {
+        "types": "./dist/schema/artifact-set.d.ts",
+        "default": "./dist/schema/artifact-set.js"
+      },
+      "./schema/binding": {
+        "types": "./dist/schema/binding.d.ts",
+        "default": "./dist/schema/binding.js"
+      },
+      "./schema/deployment-plan": {
+        "types": "./dist/schema/deployment-plan.d.ts",
+        "default": "./dist/schema/deployment-plan.js"
+      },
+      "./schema/parse": {
+        "types": "./dist/schema/parse.d.ts",
+        "default": "./dist/schema/parse.js"
+      },
+      "./schema/primitives": {
+        "types": "./dist/schema/primitives.d.ts",
+        "default": "./dist/schema/primitives.js"
+      },
+      "./schema/provider": {
+        "types": "./dist/schema/provider.d.ts",
+        "default": "./dist/schema/provider.js"
+      },
+      "./schema/resolved-stack": {
+        "types": "./dist/schema/resolved-stack.d.ts",
+        "default": "./dist/schema/resolved-stack.js"
+      },
+      "./schema/serialize": {
+        "types": "./dist/schema/serialize.d.ts",
+        "default": "./dist/schema/serialize.js"
+      },
+      "./schema/stack-spec": {
+        "types": "./dist/schema/stack-spec.d.ts",
+        "default": "./dist/schema/stack-spec.js"
+      },
+      "./schema/version": {
+        "types": "./dist/schema/version.d.ts",
+        "default": "./dist/schema/version.js"
+      }
+    },
+    "access": "public"
+  },
   "scripts": {
     "build": "vp pack",
     "check": "vp check",
@@ -29,5 +83,8 @@
     "@types/node": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:"
+  },
+  "engines": {
+    "node": ">=24.16.x"
   }
 }
