@@ -1,0 +1,34 @@
+packages:
+  - apps/*
+  - packages/*
+
+catalogMode: prefer
+
+catalog:
+  "@types/node": ^26.2.0
+  typescript: ^7.0.2
+  vite: npm:@voidzero-dev/vite-plus-core@0.2.9
+  vitest: 4.1.11
+  vite-plus: 0.2.9
+  effect: 4.0.0-rc.111
+  citty: ^0.2.2
+  "@clack/prompts": ^1.7.0
+  "@clack/core": ^1.4.3
+
+overrides:
+  vite: "catalog:"
+  vitest: "catalog:"
+
+peerDependencyRules:
+  allowAny:
+    - vite
+    - vitest
+  allowedVersions:
+    vite: "*"
+    vitest: "*"
+
+allowBuilds:
+  esbuild: true
+
+minimumReleaseAgeExclude:
+  - effect
