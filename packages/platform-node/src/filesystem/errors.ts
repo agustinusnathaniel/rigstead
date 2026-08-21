@@ -49,18 +49,29 @@ export class OverwriteConflictError extends Data.TaggedError("OverwriteConflictE
   }
 }
 
-/** A low-level write/rename/cleanup step failed mid-application. */
+/**
+ * A low-level write/rename/cleanup step failed mid-application. `detail`
+ * optionally carries the failing operation for normalization seams (see
+ * `fileWriteErrorFrom` in app/errors) without changing the error identity.
+ */
 export class FileWriteError extends Data.TaggedError("FileWriteError")<{
   readonly code: "KL-FS-003";
   readonly path: string;
   readonly message: string;
   readonly cause: unknown;
 }> {
-  constructor(options: { readonly path: string; readonly cause: unknown }) {
+  constructor(options: {
+    readonly path: string;
+    readonly cause: unknown;
+    readonly detail?: string;
+  }) {
     super({
       code: "KL-FS-003",
-      ...options,
-      message: `Failed to write "${options.path}".`,
+      path: options.path,
+      cause: options.cause,
+      message:
+        `Failed to write "${options.path}"` +
+        (options.detail === undefined ? "." : ` (${options.detail}).`),
     });
   }
 }
