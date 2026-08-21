@@ -1,0 +1,29 @@
+{
+  "name": "@klyro/renderer-compose",
+  "version": "0.1.0-alpha.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./package.json": "./package.json",
+    "./model/compose-model": "./src/model/compose-model.ts",
+    "./model/profile": "./src/model/profile.ts",
+    "./plan/create-deployment-plan": "./src/plan/create-deployment-plan.ts",
+    "./render/render-artifacts": "./src/render/render-artifacts.ts",
+    "./validation/compose-structure": "./src/validation/compose-structure.ts"
+  },
+  "scripts": {
+    "build": "vp pack",
+    "check": "vp check",
+    "test": "vp test"
+  },
+  "dependencies": {
+    "@klyro/core": "workspace:*",
+    "effect": "catalog:",
+    "yaml": "catalog:"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}
