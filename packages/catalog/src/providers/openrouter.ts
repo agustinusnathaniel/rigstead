@@ -8,7 +8,7 @@
  * (`credential.environment`, e.g. OPENROUTER_API_KEY); secret values never
  * appear in a specification (PRD "Secrets").
  */
-import { defineCatalogEntry } from "../catalog-entry.ts";
+import { defineCatalogEntry } from "#catalog-entry.ts";
 
 export const openrouterEntry = defineCatalogEntry({
   descriptor: {

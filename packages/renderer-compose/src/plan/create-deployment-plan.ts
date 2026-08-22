@@ -49,9 +49,9 @@ import {
   type ComposeDeploymentProfile,
   type ServicePortProfile,
   profileEntryFor,
-} from "../model/profile.ts";
-import { managedFileHeader } from "../model/managed-file.ts";
-import { serializeConfigurationDocument } from "../model/compose-model.ts";
+} from "#model/profile.ts";
+import { managedFileHeader } from "#model/managed-file.ts";
+import { serializeConfigurationDocument } from "#model/compose-model.ts";
 
 /** Stable diagnostic codes for planning failures. */
 export type PlanErrorCode =

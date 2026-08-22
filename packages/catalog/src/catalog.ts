@@ -6,12 +6,12 @@
  * descriptors and bindings. Entries are already decoded (each provider module
  * decodes at load time), so any malformed curated data fails at import.
  */
-import type { CatalogEntry } from "./catalog-entry.ts";
-import { hermesEntry } from "./providers/hermes.ts";
-import { hermesWebuiEntry } from "./providers/hermes-webui.ts";
-import { mnemosyneEntry } from "./providers/mnemosyne.ts";
-import { openrouterEntry } from "./providers/openrouter.ts";
-import { telegramEntry } from "./providers/telegram.ts";
+import type { CatalogEntry } from "#catalog-entry.ts";
+import { hermesEntry } from "#providers/hermes.ts";
+import { hermesWebuiEntry } from "#providers/hermes-webui.ts";
+import { mnemosyneEntry } from "#providers/mnemosyne.ts";
+import { openrouterEntry } from "#providers/openrouter.ts";
+import { telegramEntry } from "#providers/telegram.ts";
 
 /** The complete v0.1 catalog, in canonical curation order. */
 export const v01Catalog: Array<CatalogEntry> = [

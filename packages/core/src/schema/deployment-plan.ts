@@ -18,7 +18,7 @@ import {
   EnvironmentVariableName,
   PortNumber,
   ProviderId,
-} from "./primitives.ts";
+} from "#schema/primitives.ts";
 
 /** A service in logical (renderer-neutral) form. */
 export const LogicalService = Schema.Struct({

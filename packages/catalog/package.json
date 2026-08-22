@@ -7,6 +7,9 @@
   ],
   "type": "module",
   "sideEffects": false,
+  "imports": {
+    "#*": "./src/*"
+  },
   "exports": {
     "./package.json": "./package.json",
     "./catalog": "./src/catalog.ts",

@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vite-plus/test";
-import { ArtifactSet } from "../src/schema/artifact-set.ts";
-import { Binding } from "../src/schema/binding.ts";
-import { DeploymentPlan } from "../src/schema/deployment-plan.ts";
-import { decodeUnknownResult, encodeResult, formatIssueMessage } from "../src/schema/parse.ts";
-import { ProviderDescriptor } from "../src/schema/provider.ts";
-import { ResolvedStack } from "../src/schema/resolved-stack.ts";
-import { canonicalJsonStringify } from "../src/schema/serialize.ts";
-import { StackSpec } from "../src/schema/stack-spec.ts";
+import { ArtifactSet } from "#schema/artifact-set.ts";
+import { Binding } from "#schema/binding.ts";
+import { DeploymentPlan } from "#schema/deployment-plan.ts";
+import { decodeUnknownResult, encodeResult, formatIssueMessage } from "#schema/parse.ts";
+import { ProviderDescriptor } from "#schema/provider.ts";
+import { ResolvedStack } from "#schema/resolved-stack.ts";
+import { canonicalJsonStringify } from "#schema/serialize.ts";
+import { StackSpec } from "#schema/stack-spec.ts";
 
 const strictDecode = decodeUnknownResult(StackSpec);
 

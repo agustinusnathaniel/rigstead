@@ -15,7 +15,7 @@ import { Data, Effect, Result } from "effect";
 import { parse as parseYamlText } from "yaml";
 import { StackSpec } from "@klyro/core/schema/stack-spec";
 import { decodeUnknownResult, formatIssueMessage } from "@klyro/core/schema/parse";
-import { FileSystem, type FileSystemOpError } from "../filesystem/service.ts";
+import { FileSystem, type FileSystemOpError } from "#filesystem/service.ts";
 
 /** The YAML text is not a single well-formed YAML document. */
 export class YamlParseError extends Data.TaggedError("YamlParseError")<{

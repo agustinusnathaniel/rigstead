@@ -8,7 +8,7 @@
 import { describe, expect, it } from "vite-plus/test";
 import { resolveStack } from "@klyro/core/resolve";
 import { canonicalJsonStringify } from "@klyro/core/schema/serialize";
-import { v01Bindings, v01Descriptors } from "../src/catalog.ts";
+import { v01Bindings, v01Descriptors } from "#catalog.ts";
 import { builtinMemoryStack, supportedStack, telegramWithoutRuntimeStack } from "./fixtures.ts";
 
 describe("resolveStack — full v0.1 stack against the real catalog", () => {

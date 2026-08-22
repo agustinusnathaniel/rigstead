@@ -20,7 +20,7 @@ import type { Binding } from "@klyro/core/schema/binding";
 import type { ProviderDescriptor } from "@klyro/core/schema/provider";
 import { StackSpec } from "@klyro/core/schema/stack-spec";
 import { ConfigDecodeError } from "@klyro/platform-node/yaml/load-stack-spec";
-import { UsageError } from "../app/usage.ts";
+import { UsageError } from "#app/usage.ts";
 import { Result } from "effect";
 import {
   interfaceCandidateIds,
@@ -28,8 +28,8 @@ import {
   modelProviderIds,
   runtimeOptions,
   type ProviderOption,
-} from "./slots.ts";
-import { CANCELLED, type WizardIo } from "./io.ts";
+} from "#prompts/slots.ts";
+import { CANCELLED, type WizardIo } from "#prompts/io.ts";
 
 /** Model routing choices collected by either flow. */
 export interface ModelSelectionInput {

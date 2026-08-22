@@ -18,11 +18,11 @@ import {
   inspectArtifacts,
   type InspectedArtifact,
   type TextArtifact,
-} from "./artifact-writer.ts";
-import { unifiedDiff } from "./unified-diff.ts";
+} from "#filesystem/artifact-writer.ts";
+import { unifiedDiff } from "#filesystem/unified-diff.ts";
 import type { ArtifactSet } from "@klyro/core/schema/artifact-set";
-import { PlanInspectionError, type UnsafeOutputPathError } from "./errors.ts";
-import { FileSystem, type FileSystemOpError } from "./service.ts";
+import { PlanInspectionError, type UnsafeOutputPathError } from "#filesystem/errors.ts";
+import { FileSystem, type FileSystemOpError } from "#filesystem/service.ts";
 
 /** One inspected, fully-described planned artifact. */
 export interface PlannedArtifactManifestEntry extends InspectedArtifact {

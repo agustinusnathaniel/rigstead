@@ -19,9 +19,9 @@ import type { ResolvedStack } from "@klyro/core/schema/resolved-stack";
 import type { Binding as BindingType } from "@klyro/core/schema/binding";
 import type { ProviderDescriptor as ProviderDescriptorType } from "@klyro/core/schema/provider";
 import type { StackSpec as StackSpecType } from "@klyro/core/schema/stack-spec";
-import { type ComposeDeploymentProfile } from "../src/model/profile.ts";
-import { createDeploymentPlan } from "../src/plan/create-deployment-plan.ts";
-import { renderArtifacts, decodeBase64Text } from "../src/render/render-artifacts.ts";
+import { type ComposeDeploymentProfile } from "#model/profile.ts";
+import { createDeploymentPlan } from "#plan/create-deployment-plan.ts";
+import { renderArtifacts, decodeBase64Text } from "#render/render-artifacts.ts";
 
 const decodeDescriptor = decodeUnknownResult(ProviderDescriptor);
 const decodeBinding = decodeUnknownResult(Binding);

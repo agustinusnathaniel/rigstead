@@ -12,4 +12,4 @@ if (
 ) {
   process.env.NO_COLOR = "1";
 }
-await import("./cli.ts");
+await import("#cli.ts");

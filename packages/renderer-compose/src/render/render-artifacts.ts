@@ -26,8 +26,8 @@ import {
   serializeComposeDocument,
   type ComposeDocumentModel,
   type ComposeServiceModel,
-} from "../model/compose-model.ts";
-import { managedFileHeader } from "../model/managed-file.ts";
+} from "#model/compose-model.ts";
+import { managedFileHeader } from "#model/managed-file.ts";
 
 /** Stable diagnostic codes for rendering failures. */
 export type RenderErrorCode = "KL-RND-001" | "KL-RND-002";

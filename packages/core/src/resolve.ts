@@ -30,11 +30,11 @@
  * - KL-RES-005 unknown transitive dependency reference
  */
 import { Result } from "effect";
-import type { Binding } from "./schema/binding.ts";
-import type { ProviderDescriptor } from "./schema/provider.ts";
-import type { Capability, EnvironmentVariableName, ProviderId } from "./schema/primitives.ts";
-import type { ChosenBinding, ResolvedStack } from "./schema/resolved-stack.ts";
-import type { StackSpec } from "./schema/stack-spec.ts";
+import type { Binding } from "#schema/binding.ts";
+import type { ProviderDescriptor } from "#schema/provider.ts";
+import type { Capability, EnvironmentVariableName, ProviderId } from "#schema/primitives.ts";
+import type { ChosenBinding, ResolvedStack } from "#schema/resolved-stack.ts";
+import type { StackSpec } from "#schema/stack-spec.ts";
 
 /** Stable code recorded on every entry in `ResolvedStack.unresolvedConflicts`. */
 export const UNRESOLVED_BINDING_CONFLICT_CODE = "KL-RES-004";

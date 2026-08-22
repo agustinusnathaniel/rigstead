@@ -21,7 +21,7 @@
 import { describe, expect, it } from "vite-plus/test";
 import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import * as nodePath from "node:path";
-import { validateGeneratedProject } from "../src/validation/compose-structure.ts";
+import { validateGeneratedProject } from "#validation/compose-structure.ts";
 import { fullStackStack, generateArtifacts, minimalRuntimeStack } from "./fixtures.ts";
 
 const GOLDEN_ROOT = nodePath.resolve(import.meta.dirname, "goldens");

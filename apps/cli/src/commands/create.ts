@@ -24,19 +24,19 @@ import {
 import { FileSystem } from "@klyro/platform-node/filesystem/service";
 import { PlanInspectionError } from "@klyro/platform-node/filesystem/errors";
 import { serializeStackSpecYaml } from "@klyro/platform-node/yaml/stringify-stack-spec";
-import { cliCatalog } from "../app/context.ts";
-import { runAppEffect } from "../app/run.ts";
-import { UsageError } from "../app/usage.ts";
-import { nodeUi, type Ui } from "../app/ui.ts";
-import { clackIo, CANCELLED, type WizardIo } from "../prompts/io.ts";
+import { cliCatalog } from "#app/context.ts";
+import { runAppEffect } from "#app/run.ts";
+import { UsageError } from "#app/usage.ts";
+import { nodeUi, type Ui } from "#app/ui.ts";
+import { clackIo, CANCELLED, type WizardIo } from "#prompts/io.ts";
 import {
   buildStackSpec,
   collectSelectionsInteractively,
   selectionsFromFlags,
   suggestStackName,
   type CreateSelections,
-} from "../prompts/selections.ts";
-import { formatDiagnostic } from "../presenters/diagnostics.ts";
+} from "#prompts/selections.ts";
+import { formatDiagnostic } from "#presenters/diagnostics.ts";
 
 export interface CreateOptions {
   readonly dir: string;

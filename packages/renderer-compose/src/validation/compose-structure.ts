@@ -17,7 +17,7 @@
  */
 import { Result } from "effect";
 import { parse as parseYamlText } from "yaml";
-import { KLYRO_MANAGED_MARKER } from "../model/managed-file.ts";
+import { KLYRO_MANAGED_MARKER } from "#model/managed-file.ts";
 
 /** One structural violation with its artifact path. */
 export interface StructureIssue {

@@ -37,19 +37,19 @@ import {
   loadStackSpec,
   type ConfigDecodeError,
   type YamlParseError,
-} from "../yaml/load-stack-spec.ts";
-import { FileSystem } from "../filesystem/service.ts";
+} from "#yaml/load-stack-spec.ts";
+import { FileSystem } from "#filesystem/service.ts";
 import {
   artifactSetToTextArtifacts,
   writeArtifacts,
   type OverwritePolicy,
   type WrittenArtifact,
-} from "../filesystem/artifact-writer.ts";
+} from "#filesystem/artifact-writer.ts";
 import type {
   FileWriteError,
   OverwriteConflictError,
   UnsafeOutputPathError,
-} from "../filesystem/errors.ts";
+} from "#filesystem/errors.ts";
 import {
   ConfigReadError,
   PlanFailedError,
@@ -58,7 +58,7 @@ import {
   ResolutionFailedError,
   configReadErrorFrom,
   fileWriteErrorFrom,
-} from "./errors.ts";
+} from "#app/errors.ts";
 
 /** The curated knowledge a workflow resolves against (injected, not global). */
 export interface StackCatalog {

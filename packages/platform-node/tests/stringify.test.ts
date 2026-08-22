@@ -6,8 +6,8 @@
  * the decode round-trip guarantee.
  */
 import { describe, expect, it } from "vite-plus/test";
-import { serializeStackSpecYaml } from "../src/yaml/stringify-stack-spec.ts";
-import { parseStackSpecValue } from "../src/yaml/load-stack-spec.ts";
+import { serializeStackSpecYaml } from "#yaml/stringify-stack-spec.ts";
+import { parseStackSpecValue } from "#yaml/load-stack-spec.ts";
 import type { StackSpec } from "@klyro/core/schema/stack-spec";
 
 const fullStackSpec = {

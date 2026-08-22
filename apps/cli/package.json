@@ -10,6 +10,9 @@
     "dist"
   ],
   "type": "module",
+  "imports": {
+    "#*": "./src/*"
+  },
   "exports": {
     "./package.json": "./package.json"
   },

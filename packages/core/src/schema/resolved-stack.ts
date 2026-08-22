@@ -7,8 +7,8 @@
  * deployment target happens later.
  */
 import { Schema } from "effect";
-import { BindingContribution } from "./binding.ts";
-import { Capability, ProviderId, SecretReference } from "./primitives.ts";
+import { BindingContribution } from "#schema/binding.ts";
+import { Capability, ProviderId, SecretReference } from "#schema/primitives.ts";
 
 /** A binding chosen during resolution. */
 export const ChosenBinding = Schema.Struct({

@@ -6,7 +6,7 @@
  * `hermes-memory-provider` capability natively, overriding Hermes built-in
  * memory when selected.
  */
-import { defineCatalogEntry } from "../catalog-entry.ts";
+import { defineCatalogEntry } from "#catalog-entry.ts";
 
 export const mnemosyneEntry = defineCatalogEntry({
   descriptor: {

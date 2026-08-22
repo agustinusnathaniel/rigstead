@@ -7,7 +7,7 @@
  * JSON-serializable without platform dependencies.
  */
 import { Schema } from "effect";
-import { ArtifactPath } from "./primitives.ts";
+import { ArtifactPath } from "#schema/primitives.ts";
 
 /** Base64-encoded byte content. */
 export const Base64Content = Schema.String.pipe(

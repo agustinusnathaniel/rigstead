@@ -16,16 +16,20 @@ import { Effect, Result } from "effect";
 import { Buffer } from "node:buffer";
 import { randomUUID } from "node:crypto";
 import type { ArtifactSet } from "@klyro/core/schema/artifact-set";
-import { ensureContainedPath, parentDirectoryOf, resolveWithinRoot } from "./path-safety.ts";
-import { isManagedContent } from "./owned-file.ts";
+import {
+  ensureContainedPath,
+  parentDirectoryOf,
+  resolveWithinRoot,
+} from "#filesystem/path-safety.ts";
+import { isManagedContent } from "#filesystem/owned-file.ts";
 import {
   FileWriteError,
   OverwriteConflictError,
   UnsafeOutputPathError,
   type OverwriteConflict,
-} from "./errors.ts";
-import { FileSystem, type FileSystemOpError } from "./service.ts";
-import type { FileSystemOps } from "./service.ts";
+} from "#filesystem/errors.ts";
+import { FileSystem, type FileSystemOpError } from "#filesystem/service.ts";
+import type { FileSystemOps } from "#filesystem/service.ts";
 
 /**
  * Explicit overwrite policy (US-06: overwrites require an explicit safe
