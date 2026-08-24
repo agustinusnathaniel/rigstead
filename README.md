@@ -84,6 +84,7 @@ documentation, never live secret values. `.env` is ignored by the generated
 
 ## Documentation
 
+- The user-facing docs site lives in [`apps/docs`](apps/docs) (`pnpm -F @klyro/docs dev`); its source content adapts these topic docs.
 - [Specification reference](docs/specification.md) — `klyro.yaml` shape, fields, and secrets.
 - [Provider guide](docs/providers.md) — support matrix, bindings, and provider contribution checklist.
 - [Effect boundaries](docs/effect-boundaries.md) — where effects, pure functions, and CLI adapters belong.
