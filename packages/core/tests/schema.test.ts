@@ -238,14 +238,15 @@ describe("DeploymentPlan", () => {
       environmentReferences: [{ name: "OPENROUTER_API_KEY", secret: true }],
       networks: [{ name: "klyro-net" }],
       volumes: [{ name: "memory", mountPoint: "/data" }],
-      ports: [{ port: 8080, protocol: "tcp" }],
+      ports: [{ host: 8080, container: 8080, protocol: "tcp" }],
       startupRelationships: [],
       artifactIntents: [{ path: "compose.yaml", generator: "renderer-compose" }],
+      warnings: [],
     };
     expect(decodeUnknownResult(DeploymentPlan)(base)._tag).toBe("Success");
 
     const badPort = structuredClone(base);
-    (badPort.ports[0] as { port: number }).port = 70000;
+    (badPort.ports[0] as { host: number }).host = 70000;
     expect(decodeUnknownResult(DeploymentPlan)(badPort)._tag).toBe("Failure");
 
     const badPath = structuredClone(base);
