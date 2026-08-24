@@ -7,11 +7,13 @@
  * Categories:
  * - exit 2: invalid command or schema input (`KL-CFG-*`)
  * - exit 3: unsupported or incompatible stack (`KL-RES-*`)
- * - exit 4: rendering or filesystem failure (`KL-FS-*`)
+ * - exit 4: rendering or filesystem failure (`KL-FS-*`, `KL-PLN-*`, `KL-RND-*`)
  */
 import { Data } from "effect";
 import type { ResolutionError } from "@klyro/core/resolve";
 import type { ResolutionConflict } from "@klyro/core/schema/resolved-stack";
+import type { PlanError } from "@klyro/renderer-compose/plan/create-deployment-plan";
+import type { RenderError } from "@klyro/renderer-compose/render/render-artifacts";
 import { ConfigDecodeError, YamlParseError } from "../yaml/load-stack-spec.ts";
 import {
   FileWriteError,
@@ -86,6 +88,47 @@ export class ResolutionConflictError extends Data.TaggedError("ResolutionConflic
   }
 }
 
+/**
+ * Deployment planning failed (`KL-PLN-###`): the resolved stack cannot become
+ * a renderer-ready plan (missing deployment profile facts, dangling service
+ * references, ...). Exit-code category 4.
+ */
+export class PlanFailedError extends Data.TaggedError("PlanFailedError")<{
+  readonly code: PlanError["code"];
+  readonly subject: string;
+  readonly message: string;
+  readonly diagnostic: PlanError;
+}> {
+  constructor(diagnostic: PlanError) {
+    super({
+      code: diagnostic.code,
+      subject: diagnostic.subject,
+      message: diagnostic.message,
+      diagnostic,
+    });
+  }
+}
+
+/**
+ * Artifact rendering failed (`KL-RND-###`): the plan cannot be represented as
+ * generated artifacts. Exit-code category 4.
+ */
+export class RenderFailedError extends Data.TaggedError("RenderFailedError")<{
+  readonly code: RenderError["code"];
+  readonly subject: string;
+  readonly message: string;
+  readonly diagnostic: RenderError;
+}> {
+  constructor(diagnostic: RenderError) {
+    super({
+      code: diagnostic.code,
+      subject: diagnostic.subject,
+      message: diagnostic.message,
+      diagnostic,
+    });
+  }
+}
+
 /** Every typed failure the validate workflow can produce. */
 export type AppError =
   | ConfigReadError
@@ -93,6 +136,8 @@ export type AppError =
   | ConfigDecodeError
   | ResolutionFailedError
   | ResolutionConflictError
+  | PlanFailedError
+  | RenderFailedError
   | UnsafeOutputPathError
   | OverwriteConflictError
   | FileWriteError;
@@ -100,6 +145,23 @@ export type AppError =
 /** Map a low-level filesystem operation failure onto the app taxonomy. */
 export const configReadErrorFrom = (error: FileSystemOpError): ConfigReadError =>
   new ConfigReadError({ path: error.path, cause: error.cause });
+
+/**
+ * Normalize a raw {@link FileSystemOpError} raised while planning or applying
+ * artifacts into the app taxonomy.
+ *
+ * This is THE normalization seam for exit-code totality: the artifact writer's
+ * error channel includes the low-level op error, which {@link exitCodeFor}
+ * deliberately does not know about. Every pipeline stage that touches the
+ * writer must convert it here FIRST, so everything reaching the CLI is a
+ * member of {@link AppError} (closes the Phase 3 review follow-up).
+ */
+export const fileWriteErrorFrom = (error: FileSystemOpError): FileWriteError =>
+  new FileWriteError({
+    path: error.path,
+    cause: error.cause,
+    detail: `"${error.op}" filesystem operation failed`,
+  });
 
 const EXIT_INVALID_INPUT = 2;
 const EXIT_UNSUPPORTED_STACK = 3;
@@ -118,6 +180,8 @@ export function exitCodeFor(error: AppError): number {
     case "ResolutionFailedError":
     case "ResolutionConflictError":
       return EXIT_UNSUPPORTED_STACK;
+    case "PlanFailedError":
+    case "RenderFailedError":
     case "UnsafeOutputPathError":
     case "OverwriteConflictError":
     case "FileWriteError":

@@ -23,6 +23,7 @@
   },
   "dependencies": {
     "@klyro/core": "workspace:*",
+    "@klyro/renderer-compose": "workspace:*",
     "effect": "catalog:",
     "yaml": "catalog:"
   },

@@ -4,6 +4,12 @@
  * Contains logical services, configuration documents, environment references,
  * networks, volumes, ports, startup relationships, and artifact intents. The
  * plan is renderer input, not rendered output.
+ *
+ * Phase 4 addition: `PortMapping.service`, `VolumeSpec.service`,
+ * `VolumeSpec.readOnly`, and `EnvironmentReference.consumedBy` associate flat
+ * plan entries with their owning logical service. All four are optional so
+ * existing plan producers stay valid; the Compose planner populates them so a
+ * renderer never has to guess ownership.
  */
 import { Schema } from "effect";
 import {
@@ -32,6 +38,8 @@ export const ConfigurationDocument = Schema.Struct({
 export const EnvironmentReference = Schema.Struct({
   name: EnvironmentVariableName,
   secret: Schema.Boolean,
+  /** Logical service that consumes the variable, when attributable. */
+  consumedBy: Schema.optional(Schema.NonEmptyString),
 });
 
 /** A named network. */
@@ -39,16 +47,26 @@ export const NetworkSpec = Schema.Struct({
   name: Schema.NonEmptyString,
 });
 
-/** A named volume with its mount point inside a service. */
+/**
+ * A storage mount: `name` is the volume reference source — either a named
+ * Docker-style volume or a relative bind-mount path (e.g. `./config/x`) —
+ * and `mountPoint` is where it attaches inside the owning service.
+ */
 export const VolumeSpec = Schema.Struct({
   name: Schema.NonEmptyString,
   mountPoint: ContainerPath,
+  /** Logical service the mount attaches to, when attributable. */
+  service: Schema.optional(Schema.NonEmptyString),
+  /** Whether the mount is read-only inside the container. */
+  readOnly: Schema.optional(Schema.Boolean),
 });
 
 /** A port exposure. */
 export const PortMapping = Schema.Struct({
   port: PortNumber,
   protocol: Schema.Literals(["tcp", "udp"]),
+  /** Logical service that publishes the port, when attributable. */
+  service: Schema.optional(Schema.NonEmptyString),
 });
 
 /** Startup ordering between two logical services. */

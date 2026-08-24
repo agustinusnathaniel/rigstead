@@ -9,6 +9,11 @@
  *
  * The marker version suffix (`-v1`) lets a future format revision change
  * detection rules explicitly instead of silently reinterpreting old files.
+ *
+ * NOTE: `@klyro/renderer-compose` mirrors this token and header format in
+ * `src/model/managed-file.ts` (package direction forbids importing this
+ * module from there). Keep the two byte-identical; renderer tests pin the
+ * exact format.
  */
 
 /** Stable token embedded in the first line of every generated file. */
