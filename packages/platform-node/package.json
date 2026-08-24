@@ -1,0 +1,34 @@
+{
+  "name": "@klyro/platform-node",
+  "version": "0.1.0-alpha.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./package.json": "./package.json",
+    "./app/errors": "./src/app/errors.ts",
+    "./app/shell": "./src/app/shell.ts",
+    "./environment/service": "./src/environment/service.ts",
+    "./filesystem/artifact-writer": "./src/filesystem/artifact-writer.ts",
+    "./filesystem/owned-file": "./src/filesystem/owned-file.ts",
+    "./filesystem/path-safety": "./src/filesystem/path-safety.ts",
+    "./filesystem/service": "./src/filesystem/service.ts",
+    "./node/environment": "./src/node/environment.ts",
+    "./node/file-system": "./src/node/file-system.ts",
+    "./yaml/load-stack-spec": "./src/yaml/load-stack-spec.ts"
+  },
+  "scripts": {
+    "build": "vp pack",
+    "check": "vp check",
+    "test": "vp test"
+  },
+  "dependencies": {
+    "@klyro/core": "workspace:*",
+    "effect": "catalog:",
+    "yaml": "catalog:"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}
