@@ -11,7 +11,7 @@ import { exitCodeFor, type AppError } from "@klyro/platform-node/app/errors";
 import { runValidateWorkflow } from "@klyro/platform-node/app/shell";
 import { cliCatalog } from "#app/context.ts";
 import { runAppEffect } from "#app/run.ts";
-import { requirePositional } from "#app/usage.ts";
+import { resolveConfigPath } from "#app/usage.ts";
 import { nodeUi, type Ui } from "#app/ui.ts";
 import { formatDiagnostic, toDiagnosticRecord } from "#presenters/diagnostics.ts";
 
@@ -67,6 +67,10 @@ export const validateCommand = defineCommand({
       description: "Path to the klyro.yaml specification file",
       required: false,
     },
+    config: {
+      type: "string",
+      description: "Path to the klyro.yaml specification file (alias for SPEC)",
+    },
     json: {
       type: "boolean",
       description: "Machine-readable output (diagnostics on failure go to stderr)",
@@ -74,7 +78,7 @@ export const validateCommand = defineCommand({
   },
   async run(context) {
     return executeValidate({
-      specPath: requirePositional(context.args.spec, "the specification file path"),
+      specPath: resolveConfigPath(context.args.spec, context.args.config),
       json: context.args.json === true,
     });
   },

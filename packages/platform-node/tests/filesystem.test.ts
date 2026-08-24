@@ -74,9 +74,33 @@ describe("writeArtifacts — atomic creation", () => {
     expect(entries.filter((entry) => entry.includes("klyro-tmp"))).toEqual([]);
     await rm(nodePath.dirname(root), { recursive: true, force: true });
   });
+
+  it("rejects duplicate destinations before creating either staged file", async () => {
+    const root = await makeTempRoot();
+    const failure = await runWithFs(
+      Effect.flip(
+        writeArtifacts(root, [
+          { path: "duplicate.txt", content: "first" },
+          { path: "duplicate.txt", content: "second" },
+        ]),
+      ),
+    );
+    expect(failure).toBeInstanceOf(UnsafeOutputPathError);
+    if (failure instanceof UnsafeOutputPathError) {
+      expect(failure.code).toBe("KL-FS-001");
+      expect(failure.message).toContain("duplicate destination");
+    }
+    await expect(readFile(nodePath.join(root, "duplicate.txt"), "utf8")).rejects.toThrow();
+    await rm(nodePath.dirname(root), { recursive: true, force: true });
+  });
 });
 
 describe("writeArtifacts — overwrite policy", () => {
+  it("requires the exact managed marker prefix, not a token mention", () => {
+    expect(isManagedContent("# user note: klyro-managed-v1 is not generated\n")).toBe(false);
+    expect(isManagedContent(`${managedFileHeader("#")}\n`)).toBe(true);
+  });
+
   it("refuses to overwrite an existing file under the default policy", async () => {
     const root = await makeTempRoot();
     await writeFile(nodePath.join(root, "README.md"), "user content", "utf8");
@@ -141,6 +165,7 @@ describe("writeArtifacts — overwrite policy", () => {
     );
     expect(written).toEqual([{ path: "notes.txt", action: "overwrite" }]);
     expect(await readFile(nodePath.join(root, "notes.txt"), "utf8")).toBe("forced");
+    expect((await readdir(root)).filter((entry) => entry.includes("klyro-backup"))).toEqual([]);
     await rm(nodePath.dirname(root), { recursive: true, force: true });
   });
 
@@ -207,6 +232,38 @@ describe("path safety", () => {
     await rm(base, { recursive: true, force: true });
   });
 
+  it("rejects a symlinked project root for both plan and write", async () => {
+    const base = await mkdtemp(nodePath.join(tmpdir(), "klyro-root-link-"));
+    const outside = nodePath.join(base, "outside");
+    const root = nodePath.join(base, "project-link");
+    await mkdir(outside);
+    await symlink(outside, root);
+
+    const artifact = { path: "compose.yaml", content: "services: {}\n" };
+    const planned = await runWithFs(Effect.flip(planArtifactActions(root, [artifact])));
+    const written = await runWithFs(Effect.flip(writeArtifacts(root, [artifact])));
+    expect(planned).toBeInstanceOf(UnsafeOutputPathError);
+    expect(written).toBeInstanceOf(UnsafeOutputPathError);
+    expect(await readdir(outside)).toEqual([]);
+    await rm(base, { recursive: true, force: true });
+  });
+
+  it("rejects a symlinked ancestor before creating a missing project root", async () => {
+    const base = await mkdtemp(nodePath.join(tmpdir(), "klyro-root-ancestor-link-"));
+    const outside = nodePath.join(base, "outside");
+    const linkedParent = nodePath.join(base, "linked-parent");
+    const root = nodePath.join(linkedParent, "project");
+    await mkdir(outside);
+    await symlink(outside, linkedParent);
+
+    const failure = await runWithFs(
+      Effect.flip(writeArtifacts(root, [{ path: "compose.yaml", content: "escape" }])),
+    );
+    expect(failure).toBeInstanceOf(UnsafeOutputPathError);
+    expect(await readdir(outside)).toEqual([]);
+    await rm(base, { recursive: true, force: true });
+  });
+
   it("rejects a destination path occupied by a directory", async () => {
     const root = await makeTempRoot();
     await mkdir(nodePath.join(root, "occupied"));
@@ -239,10 +296,51 @@ describe("writeArtifacts — failure cleanup", () => {
       expect(failure.code).toBe("KL-FS-003");
       expect(failure.path).toContain("bad.txt");
     }
-    // The first artifact completed; no temporary files remain anywhere.
-    expect(await readFile(nodePath.join(root, "good.txt"), "utf8")).toBe("ok");
+    // Staging failed before commit, so no artifact is left behind.
+    await expect(readFile(nodePath.join(root, "good.txt"), "utf8")).rejects.toThrow();
     const entries = await readdir(root, { recursive: true });
     expect(entries.filter((entry) => String(entry).includes("klyro-tmp"))).toEqual([]);
+    await rm(nodePath.dirname(root), { recursive: true, force: true });
+  });
+
+  it("restores earlier bytes and removes new directories after a mid-commit failure", async () => {
+    const root = await makeTempRoot();
+    const goodPath = nodePath.join(root, "good.txt");
+    const unrelatedPath = nodePath.join(root, "unrelated.txt");
+    const failingPath = nodePath.join(root, "new/nested.txt");
+    await writeFile(goodPath, "old good\n", "utf8");
+    await writeFile(unrelatedPath, "leave me alone\n", "utf8");
+
+    const failingLayer = Layer.succeed(FileSystem, failingCommitWriter(failingPath));
+    const failure = await Effect.runPromise(
+      Effect.provide(
+        Effect.flip(
+          writeArtifacts(
+            root,
+            [
+              { path: "good.txt", content: "new good\n" },
+              { path: "new/nested.txt", content: "new artifact\n" },
+            ],
+            { policy: "force" },
+          ),
+        ),
+        failingLayer,
+      ),
+    );
+
+    expect(failure).toBeInstanceOf(FileWriteError);
+    if (failure instanceof FileWriteError) {
+      expect(failure.code).toBe("KL-FS-003");
+      expect(failure.path).toBe(failingPath);
+    }
+    expect(await readFile(goodPath, "utf8")).toBe("old good\n");
+    expect(await readFile(unrelatedPath, "utf8")).toBe("leave me alone\n");
+    await expect(readFile(failingPath, "utf8")).rejects.toThrow();
+    await expect(readdir(nodePath.join(root, "new"))).rejects.toThrow();
+
+    const entries = await readdir(root, { recursive: true });
+    expect(entries.filter((entry) => String(entry).includes("klyro-tmp"))).toEqual([]);
+    expect(entries.filter((entry) => String(entry).includes("klyro-backup"))).toEqual([]);
     await rm(nodePath.dirname(root), { recursive: true, force: true });
   });
 });
@@ -274,6 +372,24 @@ function failingWriter(): FileSystemOps {
             }),
           )
         : real.writeTextFile(path, data),
+  };
+}
+
+/** Real behavior except one target rename fails during the commit phase. */
+function failingCommitWriter(targetPath: string): FileSystemOps {
+  const real = effectiveRealOps();
+  return {
+    ...real,
+    renamePath: (from, to) =>
+      to === targetPath
+        ? Effect.fail(
+            new FileSystemOpError({
+              op: "rename",
+              path: to,
+              cause: new Error("injected commit failure"),
+            }),
+          )
+        : real.renamePath(from, to),
   };
 }
 

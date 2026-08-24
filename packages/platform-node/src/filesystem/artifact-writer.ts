@@ -16,11 +16,7 @@ import { Effect, Result } from "effect";
 import { Buffer } from "node:buffer";
 import { randomUUID } from "node:crypto";
 import type { ArtifactSet } from "@klyro/core/schema/artifact-set";
-import {
-  ensureContainedPath,
-  parentDirectoryOf,
-  resolveWithinRoot,
-} from "#filesystem/path-safety.ts";
+import { ensureContainedPath, resolveWithinRoot } from "#filesystem/path-safety.ts";
 import { isManagedContent } from "#filesystem/owned-file.ts";
 import {
   FileWriteError,
@@ -93,6 +89,68 @@ export interface InspectedArtifact extends PlannedArtifact {
 
 interface InternalPlan extends InspectedArtifact {}
 
+interface TransactionEntry {
+  readonly plan: InternalPlan;
+  readonly targetPath: string;
+  readonly temporaryPath: string;
+  readonly backupPath: string;
+  staged: boolean;
+  backupCreated: boolean;
+  targetCommitted: boolean;
+}
+
+const attempt = <A>(effect: Effect.Effect<A, FileSystemOpError>) =>
+  effect.pipe(
+    Effect.match({
+      onFailure: (error) => ({ _tag: "failure" as const, error }),
+      onSuccess: (value) => ({ _tag: "success" as const, value }),
+    }),
+  );
+
+/**
+ * Roll back only paths owned by this transaction. Cleanup is deliberately
+ * best-effort: the original typed write failure is more useful to callers
+ * than a secondary cleanup failure, and we must never delete an unrelated
+ * path while trying to recover.
+ */
+const rollbackTransaction = (
+  fs: FileSystemOps,
+  entries: ReadonlyArray<TransactionEntry>,
+  createdDirectories: ReadonlyArray<string>,
+): Effect.Effect<void, never> =>
+  Effect.gen(function* () {
+    const pathKindOrMissing = (path: string) =>
+      fs.pathKind(path).pipe(Effect.catch(() => Effect.succeed("missing" as const)));
+    const removeFileIfPresent = (path: string) =>
+      Effect.gen(function* () {
+        const kind = yield* pathKindOrMissing(path);
+        if (kind === "file" || kind === "symlink") {
+          yield* fs.removePath(path).pipe(Effect.catch(() => Effect.succeed(undefined)));
+        }
+      });
+
+    for (const entry of [...entries].reverse()) {
+      if (entry.targetCommitted) {
+        yield* removeFileIfPresent(entry.targetPath);
+      }
+      if (entry.backupCreated) {
+        const backupKind = yield* pathKindOrMissing(entry.backupPath);
+        if (backupKind === "file" || backupKind === "symlink") {
+          yield* fs
+            .renamePath(entry.backupPath, entry.targetPath)
+            .pipe(Effect.catch(() => Effect.succeed(undefined)));
+        }
+      }
+      if (entry.staged) {
+        yield* removeFileIfPresent(entry.temporaryPath);
+      }
+    }
+
+    for (const directory of [...createdDirectories].reverse()) {
+      yield* fs.removeDirectory(directory).pipe(Effect.catch(() => Effect.succeed(undefined)));
+    }
+  });
+
 const planOne = (
   root: string,
   artifact: TextArtifact,
@@ -119,7 +177,7 @@ const planOne = (
       return {
         path: artifact.path,
         action: "skip",
-        owned: true,
+        owned: isManagedContent(existing),
         content: artifact.content,
         currentContent: existing,
       };
@@ -134,6 +192,31 @@ const planOne = (
   });
 
 /**
+ * Inspect one complete artifact set and reject duplicate destinations before
+ * any filesystem mutation. Two entries for the same path would otherwise let
+ * a later `create` silently replace an earlier staged file during commit.
+ */
+const planAll = (
+  root: string,
+  artifacts: Array<TextArtifact>,
+): Effect.Effect<Array<InternalPlan>, UnsafeOutputPathError | FileSystemOpError, FileSystem> =>
+  Effect.gen(function* () {
+    const seen = new Set<string>();
+    for (const artifact of artifacts) {
+      if (seen.has(artifact.path)) {
+        return yield* Effect.fail(
+          new UnsafeOutputPathError({
+            path: artifact.path,
+            message: `Artifact set contains duplicate destination "${artifact.path}".`,
+          }),
+        );
+      }
+      seen.add(artifact.path);
+    }
+    return yield* Effect.forEach(artifacts, (artifact) => planOne(root, artifact));
+  });
+
+/**
  * Inspect every destination without writing: compute the action (`create`,
  * `overwrite`, or byte-identical `skip`) and ownership per artifact, in
  * deterministic input order. This is also the data source for the Phase 4
@@ -143,9 +226,8 @@ export const planArtifactActions = (
   root: string,
   artifacts: Array<TextArtifact>,
 ): Effect.Effect<Array<PlannedArtifact>, UnsafeOutputPathError | FileSystemOpError, FileSystem> =>
-  Effect.map(
-    Effect.forEach(artifacts, (artifact) => planOne(root, artifact)),
-    (plans) => plans.map(({ path, action, owned }): PlannedArtifact => ({ path, action, owned })),
+  Effect.map(planAll(root, artifacts), (plans) =>
+    plans.map(({ path, action, owned }): PlannedArtifact => ({ path, action, owned })),
   );
 
 /**
@@ -157,7 +239,7 @@ export const inspectArtifacts = (
   root: string,
   artifacts: Array<TextArtifact>,
 ): Effect.Effect<Array<InspectedArtifact>, UnsafeOutputPathError | FileSystemOpError, FileSystem> =>
-  Effect.forEach(artifacts, (artifact) => planOne(root, artifact));
+  planAll(root, artifacts);
 
 /**
  * Write a complete artifact set under the given policy. All planning and
@@ -173,9 +255,7 @@ export const writeArtifacts = (
   Effect.gen(function* () {
     const fs = yield* Effect.service(FileSystem);
     const policy = options.policy ?? "refuse";
-    const plans: Array<InternalPlan> = yield* Effect.forEach(artifacts, (artifact) =>
-      planOne(root, artifact),
-    );
+    const plans = yield* planAll(root, artifacts);
 
     const conflicts: Array<OverwriteConflict> = [];
     for (const plan of plans) {
@@ -188,38 +268,124 @@ export const writeArtifacts = (
       return yield* Effect.fail(new OverwriteConflictError({ conflicts }));
     }
 
-    const written: Array<WrittenArtifact> = [];
-    for (const plan of plans) {
-      if (plan.action === "skip") continue;
+    // Resolve every target before mutating the tree. `planOne` already
+    // performs the effectful containment and destination inspection, but
+    // keeping the resolved paths here avoids re-deriving them during commit.
+    const changingPlans = plans.filter((plan) => plan.action !== "skip");
+    const entries: Array<TransactionEntry> = [];
+    for (const plan of changingPlans) {
       const resolved = resolveWithinRoot(root, plan.path);
       if (resolved._tag === "Failure") return yield* Effect.fail(resolved.failure);
-      yield* fs.ensureDirectory(parentDirectoryOf(root, plan.path));
-      const temporary = `${resolved.success}.${randomUUID()}.klyro-tmp`;
-      const failure = yield* atomicWrite(fs, temporary, resolved.success, plan.content);
-      if (failure !== undefined) return yield* Effect.fail(failure);
-      written.push({ path: plan.path, action: plan.action });
+      entries.push({
+        plan,
+        targetPath: resolved.success,
+        temporaryPath: `${resolved.success}.${randomUUID()}.klyro-tmp`,
+        backupPath: `${resolved.success}.${randomUUID()}.klyro-backup`,
+        staged: false,
+        backupCreated: false,
+        targetCommitted: false,
+      });
+    }
+
+    // Ensure all parent directories before staging. Track only directories
+    // observed as missing so rollback cannot remove an existing user folder.
+    const directoryCandidates: Array<string> = [];
+    const addDirectory = (directory: string): void => {
+      if (!directoryCandidates.includes(directory)) directoryCandidates.push(directory);
+    };
+    const rootForChildren = root.endsWith("/") && root !== "/" ? root.slice(0, -1) : root;
+    for (const entry of entries) {
+      addDirectory(root);
+      const segments = entry.plan.path.split("/");
+      let current = rootForChildren;
+      for (const segment of segments.slice(0, -1)) {
+        current = current === "/" ? `/${segment}` : `${current}/${segment}`;
+        addDirectory(current);
+      }
+    }
+
+    const createdDirectories: Array<string> = [];
+    for (const directory of directoryCandidates) {
+      const kind = yield* fs.pathKind(directory);
+      if (kind === "missing") createdDirectories.push(directory);
+    }
+    for (const directory of directoryCandidates) {
+      const ensured = yield* attempt(fs.ensureDirectory(directory));
+      if (ensured._tag === "failure") {
+        yield* rollbackTransaction(fs, [], createdDirectories);
+        return yield* Effect.fail(ensured.error);
+      }
+    }
+
+    // Stage every file before changing any destination. A failed stage is
+    // recovered through the same transaction path as a failed commit.
+    for (const entry of entries) {
+      entry.staged = true;
+      const staged = yield* attempt(fs.writeTextFile(entry.temporaryPath, entry.plan.content));
+      if (staged._tag === "failure") {
+        yield* rollbackTransaction(fs, entries, createdDirectories);
+        return yield* Effect.fail(
+          new FileWriteError({
+            path: entry.targetPath,
+            cause: staged.error.cause,
+            detail: "staging",
+          }),
+        );
+      }
+    }
+
+    // Commit in input order. Existing destinations are moved to unique
+    // sibling backups first, allowing an earlier commit to be restored if a
+    // later backup or target rename fails.
+    for (const entry of entries) {
+      if (entry.plan.action === "overwrite") {
+        const backedUp = yield* attempt(fs.renamePath(entry.targetPath, entry.backupPath));
+        if (backedUp._tag === "failure") {
+          yield* rollbackTransaction(fs, entries, createdDirectories);
+          return yield* Effect.fail(
+            new FileWriteError({
+              path: entry.targetPath,
+              cause: backedUp.error.cause,
+              detail: "backup",
+            }),
+          );
+        }
+        entry.backupCreated = true;
+      }
+
+      const committed = yield* attempt(fs.renamePath(entry.temporaryPath, entry.targetPath));
+      if (committed._tag === "failure") {
+        yield* rollbackTransaction(fs, entries, createdDirectories);
+        return yield* Effect.fail(
+          new FileWriteError({
+            path: entry.targetPath,
+            cause: committed.error.cause,
+            detail: "commit",
+          }),
+        );
+      }
+      entry.staged = false;
+      entry.targetCommitted = true;
+    }
+
+    // Backups are no longer needed after every target has committed. Their
+    // names are unique and confined to the target's already-validated
+    // directory; cleanup failures do not affect the completed write.
+    for (const entry of entries) {
+      if (!entry.backupCreated) continue;
+      yield* fs.removePath(entry.backupPath).pipe(Effect.catch(() => Effect.succeed(undefined)));
+    }
+
+    const written: Array<WrittenArtifact> = [];
+    for (const entry of entries) {
+      written.push({ path: entry.plan.path, action: entry.plan.action as "create" | "overwrite" });
     }
     return written;
   });
 
-/**
- * Write the temporary file and rename it onto the target; on any failure the
- * temporary file is removed best-effort and the error is wrapped as
- * {@link FileWriteError}. Succeeds with `undefined` on success.
+/*
+ * The writer above deliberately keeps the commit/rollback state explicit.
+ * Do not replace it with a direct write loop: generation is a set operation,
+ * and callers must never observe an earlier artifact left behind after a
+ * later artifact fails.
  */
-const atomicWrite = (
-  fs: FileSystemOps,
-  temporaryPath: string,
-  targetPath: string,
-  content: string,
-): Effect.Effect<FileWriteError | undefined, FileSystemOpError> =>
-  fs.writeTextFile(temporaryPath, content).pipe(
-    Effect.flatMap(() => fs.renamePath(temporaryPath, targetPath)),
-    Effect.map(() => undefined),
-    Effect.catch((opError) =>
-      fs.removePath(temporaryPath).pipe(
-        Effect.orElseSucceed(() => undefined),
-        Effect.map(() => new FileWriteError({ path: targetPath, cause: opError.cause })),
-      ),
-    ),
-  );

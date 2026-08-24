@@ -7,9 +7,12 @@
  * - compose.yaml has the required structural keys (name, services; each
  *   service has an image),
  * - depends_on targets exist, declared named volumes/networks are used,
- * - environment references are pure `${NAME}` name references,
+ * - environment values are either pure `${NAME}` references or curated
+ *   non-secret scalar literals supplied by the deployment profile,
  * - no string-template placeholders remain (`{{`, `%s`, `__KLYRO__`, ...),
  *   proving the document is structured output, not a half-filled template.
+ * - the validated `klyro.yaml` source artifact is accepted without a managed
+ *   output marker; deployment files retain the marker requirement.
  *
  * `docker compose config` remains the authoritative external check where
  * Docker is available; this module gives the same gate a dependency-free
@@ -45,7 +48,10 @@ export function validateGeneratedProject(
   }
 
   for (const file of files) {
-    if (file.content.includes("\r\n") || file.content.endsWith("\r")) {
+    if (
+      file.path !== "klyro.yaml" &&
+      (file.content.includes("\r\n") || file.content.endsWith("\r"))
+    ) {
       issues.push({ path: file.path, message: "contains CR characters; LF-only required" });
     }
     for (const marker of FORBIDDEN_TEMPLATE_MARKERS) {
@@ -58,7 +64,9 @@ export function validateGeneratedProject(
     }
     const firstLineEnd = file.content.indexOf("\n");
     const firstLine = firstLineEnd === -1 ? file.content : file.content.slice(0, firstLineEnd);
-    if (!firstLine.includes(KLYRO_MANAGED_MARKER)) {
+    // `klyro.yaml` is the validated portable source document, not generated
+    // deployment output, so it intentionally has no managed-file header.
+    if (file.path !== "klyro.yaml" && !firstLine.includes(KLYRO_MANAGED_MARKER)) {
       issues.push({ path: file.path, message: "missing klyro-managed marker on first line" });
     }
   }
@@ -136,12 +144,15 @@ export function validateGeneratedProject(
             message: `environment key "${key}" of "${serviceName}" is not an env-var NAME`,
           });
         }
-        if (typeof value !== "string" || !/^\$\{[A-Z][A-Z0-9_]*\}$/.test(value)) {
+        if (
+          typeof value !== "string" ||
+          (value.includes("${") && !/^\$\{[A-Z][A-Z0-9_]*\}$/.test(value))
+        ) {
           issues.push({
             path: compose.path,
             message:
-              `environment entry "${key}" of "${serviceName}" must be a \${NAME} reference; ` +
-              "literal values are prohibited",
+              `environment entry "${key}" of "${serviceName}" must be a string literal or ` +
+              "a pure ${NAME} reference",
           });
         }
       }

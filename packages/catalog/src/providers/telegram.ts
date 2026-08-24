@@ -1,8 +1,8 @@
 /**
  * Telegram: the v0.1 chat interface integration (PRD "Supported interfaces").
  *
- * The Telegram gateway runs as its own Docker service, requires the runtime's
- * `agent-runtime` capability, and authenticates with a bot token referenced by
+ * Telegram is a native Hermes gateway channel. It requires the runtime's
+ * `agent-runtime` capability and authenticates with a bot token referenced by
  * environment-variable name only — never a value (PRD "Secrets").
  */
 import { defineCatalogEntry } from "#catalog-entry.ts";
@@ -12,23 +12,17 @@ export const telegramEntry = defineCatalogEntry({
     id: "telegram",
     kind: "integration",
     displayName: "Telegram",
-    description:
-      "Telegram bot gateway. Connects an agent runtime to Telegram through a " +
-      "long-polling gateway service.",
+    description: "Native Hermes Telegram bot channel for private and group conversations.",
     status: "supported",
     configurationSchema: {
       type: "object",
-      properties: {
-        image: { type: "string", description: "Container image reference for the gateway." },
-        pollIntervalSeconds: { type: "number", minimum: 1 },
-      },
-      required: ["image"],
+      properties: {},
     },
     providesCapabilities: ["telegram-gateway"],
     requiresCapabilities: ["agent-runtime"],
     documentationReferences: [
-      "https://klyro.dev/providers/telegram",
-      "https://core.telegram.org/bots/api",
+      "https://github.com/NousResearch/hermes-agent/blob/main/website/docs/user-guide/messaging/telegram.md",
+      "https://github.com/NousResearch/hermes-agent/blob/main/website/docs/reference/environment-variables.md",
     ],
   },
   bindings: [
@@ -38,15 +32,16 @@ export const telegramEntry = defineCatalogEntry({
       kind: "native",
       targetCapability: "agent-runtime",
       contributes: {
-        configuration: {
-          image: "ghcr.io/klyro/telegram-gateway:v0.1.0",
-          pollIntervalSeconds: 5,
-        },
-        services: ["telegram-gateway"],
-        environmentRequirements: [{ name: "TELEGRAM_BOT_TOKEN", secret: true }],
+        services: ["hermes"],
+        environmentRequirements: [
+          { name: "TELEGRAM_BOT_TOKEN", secret: true },
+          { name: "TELEGRAM_ALLOWED_USERS" },
+        ],
         warnings: [
           "The bot token grants full control of the Telegram bot; keep it in the " +
             "ignored .env file and never commit it.",
+          "TELEGRAM_ALLOWED_USERS must contain trusted numeric Telegram user IDs; never use " +
+            "a wildcard for an internet-reachable bot.",
         ],
         validationRules: [
           {

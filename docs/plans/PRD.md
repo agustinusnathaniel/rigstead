@@ -3,7 +3,7 @@
 **Working name:** Klyro  
 **Document status:** Source-of-truth planning draft  
 **Target milestone:** v0.1  
-**Implementation status:** Not started  
+**Implementation status:** v0.1 implementation and release hardening in progress
 **Primary language:** TypeScript  
 **Repository model:** pnpm workspace monorepo  
 **Unified toolchain:** Vite+  
@@ -235,6 +235,11 @@ klyro generate
 
 A future `klyro up` command may be added as a thin convenience wrapper around the generated Compose project. It is not required for the core v0.1 acceptance gate.
 
+The file-based commands accept the specification path either positionally or
+through the documented `--config <path>` alias. Both `--config path` and
+`--config=path` are valid; supplying both forms is allowed only when they name
+the same path.
+
 ## Command Responsibilities
 
 ### `klyro create`
@@ -246,7 +251,10 @@ Expected behavior:
 - prompts only when attached to an interactive terminal,
 - supports cancellation without a stack trace,
 - displays the resulting plan before writing when practical,
-- refuses destructive overwrites unless explicitly confirmed,
+- generates the complete project tree, including `klyro.yaml`, as one
+  preflighted artifact set (`create` serializes its decoded selections
+  canonically),
+- refuses destructive overwrites unless explicitly confirmed (`--yes`),
 - delegates validation and generation to the shared application layer.
 
 ### `klyro validate`
@@ -286,9 +294,16 @@ Expected behavior:
 
 - is non-interactive when all required data is present,
 - validates before writing,
+- includes the validated `klyro.yaml` source text in the output directory so
+  the generated project remains portable when the source path is elsewhere;
+  comments, formatting, and line endings are preserved exactly,
 - produces deterministic output,
 - supports a safe preview or dry-run path,
-- rejects unsafe paths and unapproved overwrites.
+- rejects unsafe paths and unapproved overwrites; `--overwrite-owned` is
+  limited to managed files and `--force` is required for foreign destinations,
+- skips exact byte matches while treating a conflicting canonical source
+  artifact as an explicit overwrite decision,
+- leaves unrelated files untouched.
 
 ## Generated Project
 
@@ -958,7 +973,8 @@ Web form ──┘
 - stack traces are hidden for expected typed failures,
 - unexpected defects remain distinguishable in verbose diagnostics.
 
-Recommended exit-code categories:
+Recommended exit-code categories (the v0.1 CLI additionally uses `1` for an
+unexpected defect, while `5` remains reserved):
 
 ```text
 0  success
@@ -1054,7 +1070,7 @@ apps/cli
 
 packages/catalog ───────────> packages/core
 packages/renderer-compose ──> packages/core
-packages/platform-node ─────> packages/core
+packages/platform-node ─────> packages/core + packages/renderer-compose
 
 future apps/web
   ├── packages/core

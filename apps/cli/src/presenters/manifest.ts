@@ -13,6 +13,14 @@ import type { PlannedArtifactManifestEntry } from "@klyro/platform-node/filesyst
 
 const ACTION_COLUMN_WIDTH = 10;
 
+function formatArtifactAction(artifact: PlannedArtifactManifestEntry): string {
+  if (artifact.action !== "overwrite") {
+    return `${artifact.action.padEnd(ACTION_COLUMN_WIDTH)}${artifact.path}`;
+  }
+  const policyHint = artifact.owned ? "managed; --overwrite-owned" : "foreign; --force";
+  return `${artifact.action.padEnd(ACTION_COLUMN_WIDTH)}${artifact.path} [${policyHint}]`;
+}
+
 /** Data shared by both presenters (human + JSON). */
 export interface PlanSummaryData {
   readonly stackName: string;
@@ -61,21 +69,21 @@ export function renderPlanHuman(data: PlanSummaryData): string {
     const ports = data.plan.ports
       .map(
         (port) =>
-          `${port.service === undefined ? "" : `${port.service}:`}${port.port}/${port.protocol}`,
+          `${port.service === undefined ? "" : `${port.service}:`}${port.host}:${port.container}/${port.protocol}`,
       )
       .join(", ");
     lines.push(`ports (${data.plan.ports.length}): ${ports}`);
   }
-  if (data.stack.warnings.length > 0) {
-    lines.push(`warnings (${data.stack.warnings.length}):`);
-    for (const warning of data.stack.warnings) {
+  if (data.plan.warnings.length > 0) {
+    lines.push(`warnings (${data.plan.warnings.length}):`);
+    for (const warning of data.plan.warnings) {
       lines.push(`  - ${warning}`);
     }
   }
 
   lines.push(`artifacts (${data.artifacts.length}):`);
   for (const artifact of data.artifacts) {
-    lines.push(`  ${artifact.action.padEnd(ACTION_COLUMN_WIDTH)}${artifact.path}`);
+    lines.push(`  ${formatArtifactAction(artifact)}`);
   }
 
   const changed = data.artifacts.filter((artifact) => artifact.diff.length > 0);
@@ -106,15 +114,17 @@ export function renderPlanJson(data: PlanSummaryData): string {
     environmentVariables: data.plan.environmentReferences.map((reference) => ({
       name: reference.name,
       secret: reference.secret,
+      ...(reference.value === undefined ? {} : { value: reference.value }),
       ...(reference.consumedBy === undefined ? {} : { consumedBy: reference.consumedBy }),
     })),
     volumes: [...new Set(data.plan.volumes.map((volume) => volume.name))],
     ports: data.plan.ports.map((port) => ({
-      port: port.port,
+      host: port.host,
+      container: port.container,
       protocol: port.protocol,
       ...(port.service === undefined ? {} : { service: port.service }),
     })),
-    warnings: data.stack.warnings,
+    warnings: data.plan.warnings,
     artifacts: data.artifacts.map((artifact) => ({
       path: artifact.path,
       action: artifact.action,

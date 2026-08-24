@@ -54,6 +54,19 @@ export const builtinMemoryStack = spec({
   },
 });
 
+/** Unsupported fixture: OpenRouter is a model service, not a memory binding. */
+export const unboundMemoryStack = spec({
+  apiVersion: "klyro.dev/v1alpha1",
+  kind: "AgentStack",
+  metadata: { name: "unbound-memory-agent" },
+  spec: {
+    runtime: { provider: "hermes" },
+    memory: { provider: "openrouter" },
+    interfaces: [],
+    deployment: { renderer: "compose" },
+  },
+});
+
 /**
  * Unsupported fixture: OpenRouter — a configuration-only model provider — is
  * selected as the runtime, so the Telegram gateway's `agent-runtime`

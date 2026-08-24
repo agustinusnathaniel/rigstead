@@ -94,6 +94,28 @@ export const parseStackSpecValue = (
 /** Everything that can fail while reading the spec file from disk. */
 export type LoadSpecError = FileSystemOpError;
 
+/** A decoded specification together with its exact validated UTF-8 source text. */
+export interface LoadedStackSpec {
+  readonly spec: StackSpec;
+  readonly sourceText: string;
+}
+
+/** Read and decode once so generation can preserve the validated source file. */
+export const loadStackSpecDocument = (
+  configPath: string,
+): Effect.Effect<
+  LoadedStackSpec,
+  FileSystemOpError | YamlParseError | ConfigDecodeError,
+  FileSystem
+> =>
+  Effect.gen(function* () {
+    const fs = yield* Effect.service(FileSystem);
+    const sourceText = yield* fs.readTextFile(configPath);
+    const parsed = parseStackSpecValue(sourceText, configPath);
+    if (Result.isFailure(parsed)) return yield* Effect.fail(parsed.failure);
+    return { spec: parsed.success, sourceText };
+  });
+
 /**
  * Load and decode a `StackSpec` from a YAML file. This is the only sanctioned
  * entry point for user-authored specifications: identical text always yields
@@ -102,10 +124,4 @@ export type LoadSpecError = FileSystemOpError;
 export const loadStackSpec = (
   configPath: string,
 ): Effect.Effect<StackSpec, FileSystemOpError | YamlParseError | ConfigDecodeError, FileSystem> =>
-  Effect.gen(function* () {
-    const fs = yield* Effect.service(FileSystem);
-    const text = yield* fs.readTextFile(configPath);
-    const parsed = parseStackSpecValue(text, configPath);
-    if (Result.isFailure(parsed)) return yield* Effect.fail(parsed.failure);
-    return parsed.success;
-  });
+  Effect.map(loadStackSpecDocument(configPath), (document) => document.spec);

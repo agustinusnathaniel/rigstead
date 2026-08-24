@@ -32,10 +32,10 @@ import {
 import { FileSystemOpError } from "#filesystem/service.ts";
 
 /**
- * Fixture catalog mirroring the curated v0.1 entries (decoded through core
- * schemas), including deployment-relevant contributions such as mounts and
- * environment requirements. `@klyro/platform-node` deliberately does not
- * depend on `@klyro/catalog` (PRD dependency direction).
+ * Test-owned mirror of the operational v0.1 catalog (decoded through core
+ * schemas). `@klyro/platform-node` deliberately does not depend on
+ * `@klyro/catalog` (PRD dependency direction), so this end-to-end seam keeps
+ * an explicit mirror and asserts the same single-container native topology.
  */
 const decodeDescriptor = decodeUnknownResult(ProviderDescriptorSchema);
 const decodeBinding = decodeUnknownResult(BindingSchema);
@@ -71,7 +71,7 @@ const v01Catalog = {
       description: "Persistent memory service.",
       status: "supported",
       providesCapabilities: ["persistent-memory"],
-      requiresCapabilities: [],
+      requiresCapabilities: ["agent-runtime"],
       documentationReferences: ["https://klyro.dev/providers/mnemosyne"],
     }),
     descriptor({
@@ -112,9 +112,11 @@ const v01Catalog = {
       kind: "native",
       targetCapability: "hermes-memory-provider",
       contributes: {
-        configuration: { memoryBackend: "builtin", storagePath: "/data/memory" },
+        configuration: {
+          memory: { memory_enabled: true, user_profile_enabled: true },
+          tool_loop_guardrails: { hard_stop_enabled: true },
+        },
         services: ["hermes"],
-        mounts: [{ source: "hermes-data", target: "/data" }],
       },
     }),
     binding({
@@ -124,13 +126,12 @@ const v01Catalog = {
       targetCapability: "hermes-memory-provider",
       contributes: {
         configuration: {
-          image: "ghcr.io/klyro/mnemosyne:v0.1.0",
-          internalPort: 8475,
-          storageEngine: "sqlite",
+          memory: {
+            provider: "mnemosyne",
+            mnemosyne: { auto_sleep: true, sleep_threshold: 20 },
+          },
         },
-        services: ["mnemosyne"],
-        environmentRequirements: [{ name: "MNEMOSYNE_LOG_LEVEL" }],
-        mounts: [{ source: "mnemosyne-data", target: "/data" }],
+        services: ["hermes"],
       },
     }),
     binding({
@@ -139,12 +140,11 @@ const v01Catalog = {
       kind: "native",
       targetCapability: "agent-runtime",
       contributes: {
-        configuration: {
-          image: "ghcr.io/klyro/telegram-gateway:v0.1.0",
-          pollIntervalSeconds: 5,
-        },
-        services: ["telegram-gateway"],
-        environmentRequirements: [{ name: "TELEGRAM_BOT_TOKEN", secret: true }],
+        services: ["hermes"],
+        environmentRequirements: [
+          { name: "TELEGRAM_BOT_TOKEN", secret: true },
+          { name: "TELEGRAM_ALLOWED_USERS" },
+        ],
       },
     }),
     binding({
@@ -154,14 +154,12 @@ const v01Catalog = {
       targetCapability: "agent-runtime",
       contributes: {
         dependencies: ["hermes"],
-        configuration: {
-          image: "ghcr.io/klyro/hermes-webui:v0.1.0",
-          port: 3000,
-          apiBaseUrl: "http://hermes:8080",
-        },
-        services: ["hermes-webui"],
-        mounts: [
-          { source: "./config/integrations/hermes-webui", target: "/config", readOnly: true },
+        services: ["hermes"],
+        environmentRequirements: [
+          { name: "HERMES_DASHBOARD_BASIC_AUTH_USERNAME" },
+          { name: "HERMES_DASHBOARD_BASIC_AUTH_PASSWORD", secret: true },
+          { name: "HERMES_DASHBOARD_BASIC_AUTH_SECRET", secret: true },
+          { name: "API_SERVER_KEY", secret: true },
         ],
       },
     }),
@@ -171,31 +169,72 @@ const v01Catalog = {
 /**
  * Test-owned mirror of the curated v0.1 Compose deployment profile (the real
  * one ships from `@klyro/catalog` per ADR-0005 IMP-003; this package's tests
- * stay self-contained, mirroring curated data exactly like the catalog above).
+ * stay self-contained while exercising the same deployment facts).
  */
 const fixtureProfile: ComposeDeploymentProfile = {
   entries: [
     {
       provider: "hermes",
       service: "hermes",
-      image: "ghcr.io/klyro/hermes:v0.1.0",
-      ports: [{ container: 8080, host: 8080 }],
+      image: "nousresearch/hermes-agent:v2026.8.18",
+      command: ["gateway", "run"],
+      restart: "unless-stopped",
+      mounts: [{ source: "hermes-data", target: "/opt/data" }],
+      configuration: {
+        path: "config/hermes/config.yaml",
+        target: "/opt/data/config.yaml",
+        format: "yaml",
+        defaults: {
+          memory: { memory_enabled: true, user_profile_enabled: true },
+          tool_loop_guardrails: { hard_stop_enabled: true },
+        },
+      },
     },
     {
       provider: "mnemosyne",
-      service: "mnemosyne",
-      image: "ghcr.io/klyro/mnemosyne:v0.1.0",
+      service: "hermes",
+      image: "nousresearch/hermes-agent:v2026.8.18",
+      commandOverride: [
+        "/bin/sh",
+        "-lc",
+        [
+          "set -eu",
+          'VENV="/opt/data/venvs/mnemosyne"',
+          'if [ ! -x "$$VENV/bin/mnemosyne-hermes" ]; then',
+          '  /opt/hermes/.venv/bin/python -m venv "$$VENV"',
+          '  "$$VENV/bin/python" -m pip install --disable-pip-version-check "mnemosyne-memory[embeddings]==3.15.1" "mnemosyne-hermes==0.5.0"',
+          "fi",
+          'if [ ! -f "/opt/data/plugins/mnemosyne/mnemosyne-wrapper.json" ]; then',
+          '  HERMES_HOME=/opt/data "$$VENV/bin/mnemosyne-hermes" install --mode wrapper --python "$$VENV/bin/python"',
+          "fi",
+          'HERMES_HOME=/opt/data "$$VENV/bin/mnemosyne-hermes" status',
+          "exec hermes gateway run",
+        ].join("\n"),
+      ],
+      environment: [
+        { name: "MNEMOSYNE_HOST_LLM_ENABLED", value: "true" },
+        { name: "MNEMOSYNE_LLM_ENABLED", value: "true" },
+      ],
     },
     {
       provider: "telegram",
-      service: "telegram-gateway",
-      image: "ghcr.io/klyro/telegram-gateway:v0.1.0",
+      service: "hermes",
+      image: "nousresearch/hermes-agent:v2026.8.18",
     },
     {
       provider: "hermes-webui",
-      service: "hermes-webui",
-      image: "ghcr.io/klyro/hermes-webui:v0.1.0",
-      ports: [{ container: 3000, host: 3000 }],
+      service: "hermes",
+      image: "nousresearch/hermes-agent:v2026.8.18",
+      ports: [
+        { container: 8642, host: 8642 },
+        { container: 9119, host: 9119 },
+      ],
+      environment: [
+        { name: "API_SERVER_ENABLED", value: "true" },
+        { name: "API_SERVER_HOST", value: "0.0.0.0" },
+        { name: "HERMES_DASHBOARD", value: "1" },
+        { name: "HERMES_DASHBOARD_HOST", value: "0.0.0.0" },
+      ],
     },
   ],
 };
@@ -259,8 +298,15 @@ describe("runComposeGenerationWorkflow — six-stage happy path", () => {
       ".gitignore",
       "README.md",
       "compose.yaml",
-      "config/integrations/hermes-webui/config.yaml",
+      "config/hermes/config.yaml",
+      "klyro.yaml",
     ]);
+
+    // The validated source document is preserved byte-for-byte so comments
+    // and operator formatting survive a generation round trip.
+    expect(await readFile(nodePath.join(projectDir, "klyro.yaml"), "utf8")).toBe(
+      supportedStackYaml,
+    );
 
     // Written bytes equal the pure renderer output exactly (no mutation drift).
     const rendered = renderArtifacts(result.plan);
@@ -270,11 +316,14 @@ describe("runComposeGenerationWorkflow — six-stage happy path", () => {
       expect(onDisk).toBe(Buffer.from(artifact.content, "base64").toString("utf8"));
     }
 
-    // Compose lands structurally complete: runtime first, secrets as names.
+    // Compose lands structurally complete: one official runtime service,
+    // secrets as names, and native integration ports/configuration.
     const compose = await readFile(nodePath.join(projectDir, "compose.yaml"), "utf8");
     expect(compose).toContain("# klyro-managed-v1:");
     expect(compose).toContain("OPENROUTER_API_KEY: ${OPENROUTER_API_KEY}");
-    expect(compose.indexOf("services:") < compose.indexOf("hermes-webui:")).toBe(true);
+    expect(compose).toContain("nousresearch/hermes-agent:v2026.8.18");
+    expect(compose).toContain('API_SERVER_ENABLED: "true"');
+    expect(compose).not.toContain("hermes-webui:");
 
     await rm(root, { recursive: true, force: true });
     await rm(projectDir, { recursive: true, force: true });
@@ -300,7 +349,8 @@ describe("runComposeGenerationWorkflow — six-stage happy path", () => {
         ".env.example",
         ".gitignore",
         "README.md",
-        "config/integrations/hermes-webui/config.yaml",
+        "config/hermes/config.yaml",
+        "klyro.yaml",
       ];
       return JSON.stringify(
         await Promise.all(paths.map((path) => readFile(nodePath.join(dir, path), "utf8"))),

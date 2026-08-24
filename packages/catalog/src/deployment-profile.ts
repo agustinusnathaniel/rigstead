@@ -17,9 +17,9 @@
  *
  * Image versions are explicit (PRD Configuration and Serialization) and
  * mirror the versions contributed by the catalog bindings where those exist.
- * Host publication follows v0.1 policy: the agent API (8080) and the WebUI
- * (3000) are user-facing; Mnemosyne and the Telegram gateway stay
- * network-internal.
+ * Host publication follows the official Hermes topology: the gateway API
+ * (8642) and dashboard (9119) are user-facing only when the WebUI is selected;
+ * Mnemosyne and Telegram remain native integrations on the Hermes service.
  */
 
 /** One port of a deployed service. */
@@ -35,6 +35,25 @@ export interface CatalogServicePortProfile {
   readonly protocol?: "tcp" | "udp";
 }
 
+export interface CatalogServiceEnvironmentProfile {
+  readonly name: string;
+  readonly value: string;
+}
+
+export interface CatalogServiceMountProfile {
+  readonly source: string;
+  readonly target: string;
+  readonly readOnly?: boolean;
+}
+
+export interface CatalogServiceConfigurationProfile {
+  readonly path: string;
+  readonly target: string;
+  readonly format: "yaml" | "json" | "env" | "text";
+  readonly readOnly?: boolean;
+  readonly defaults?: Readonly<Record<string, unknown>>;
+}
+
 /** Deployment facts for one provider that materializes as a service. */
 export interface CatalogProviderDeploymentProfile {
   /** Provider id this entry describes (matches `ProviderId` spellings). */
@@ -44,6 +63,13 @@ export interface CatalogProviderDeploymentProfile {
   /** Explicit container image reference; versions are pinned per PRD policy. */
   readonly image: string;
   readonly ports?: ReadonlyArray<CatalogServicePortProfile>;
+  readonly command?: ReadonlyArray<string>;
+  readonly commandOverride?: ReadonlyArray<string>;
+  readonly restart?: "no" | "always" | "on-failure" | "unless-stopped";
+  readonly environment?: ReadonlyArray<CatalogServiceEnvironmentProfile>;
+  readonly mounts?: ReadonlyArray<CatalogServiceMountProfile>;
+  readonly configuration?: CatalogServiceConfigurationProfile;
+  readonly operationalNotes?: ReadonlyArray<string>;
 }
 
 /**
@@ -63,24 +89,78 @@ export const v01ComposeDeploymentProfile: CatalogComposeDeploymentProfile = {
     {
       provider: "hermes",
       service: "hermes",
-      image: "ghcr.io/klyro/hermes:v0.1.0",
-      ports: [{ container: 8080, host: 8080 }],
+      image:
+        "nousresearch/hermes-agent:v2026.8.18@sha256:22e37bb4ed1b0f50cb6bd991dca7ecacd6c9f29df9b4a20fc989d32bc763ccf6",
+      command: ["gateway", "run"],
+      restart: "unless-stopped",
+      mounts: [{ source: "hermes-data", target: "/opt/data" }],
+      configuration: {
+        path: "config/hermes/config.yaml",
+        target: "/opt/data/config.yaml",
+        format: "yaml",
+        defaults: {
+          memory: {
+            memory_enabled: true,
+            user_profile_enabled: true,
+          },
+          tool_loop_guardrails: {
+            hard_stop_enabled: true,
+          },
+        },
+      },
+      operationalNotes: [
+        "Hermes configuration, credentials, sessions, skills, and memory live on the " +
+          "hermes-data volume. Back it up; deleting the volume permanently removes agent state.",
+      ],
     },
     {
       provider: "mnemosyne",
-      service: "mnemosyne",
-      image: "ghcr.io/klyro/mnemosyne:v0.1.0",
+      service: "hermes",
+      image:
+        "nousresearch/hermes-agent:v2026.8.18@sha256:22e37bb4ed1b0f50cb6bd991dca7ecacd6c9f29df9b4a20fc989d32bc763ccf6",
+      commandOverride: [
+        "/bin/sh",
+        "-lc",
+        [
+          "set -eu",
+          'VENV="/opt/data/venvs/mnemosyne"',
+          'if [ ! -x "$$VENV/bin/python" ] || ! "$$VENV/bin/python" -c \'import importlib.metadata as m; raise SystemExit(0 if m.version("mnemosyne-memory") == "3.15.1" and m.version("mnemosyne-hermes") == "0.5.0" else 1)\'; then',
+          '  /opt/hermes/.venv/bin/python -m venv "$$VENV"',
+          '  "$$VENV/bin/python" -m pip install --disable-pip-version-check --upgrade "mnemosyne-memory[embeddings]==3.15.1" "mnemosyne-hermes==0.5.0"',
+          "fi",
+          'if [ ! -f "/opt/data/plugins/mnemosyne/mnemosyne-wrapper.json" ]; then',
+          '  HERMES_HOME=/opt/data "$$VENV/bin/mnemosyne-hermes" install --mode wrapper --python "$$VENV/bin/python"',
+          "fi",
+          'HERMES_HOME=/opt/data "$$VENV/bin/mnemosyne-hermes" status',
+          "exec hermes gateway run",
+        ].join("\n"),
+      ],
+      environment: [
+        { name: "MNEMOSYNE_HOST_LLM_ENABLED", value: "true" },
+        { name: "MNEMOSYNE_LLM_ENABLED", value: "true" },
+      ],
     },
     {
       provider: "telegram",
-      service: "telegram-gateway",
-      image: "ghcr.io/klyro/telegram-gateway:v0.1.0",
+      service: "hermes",
+      image:
+        "nousresearch/hermes-agent:v2026.8.18@sha256:22e37bb4ed1b0f50cb6bd991dca7ecacd6c9f29df9b4a20fc989d32bc763ccf6",
     },
     {
       provider: "hermes-webui",
-      service: "hermes-webui",
-      image: "ghcr.io/klyro/hermes-webui:v0.1.0",
-      ports: [{ container: 3000, host: 3000 }],
+      service: "hermes",
+      image:
+        "nousresearch/hermes-agent:v2026.8.18@sha256:22e37bb4ed1b0f50cb6bd991dca7ecacd6c9f29df9b4a20fc989d32bc763ccf6",
+      ports: [
+        { container: 8642, host: 8642 },
+        { container: 9119, host: 9119 },
+      ],
+      environment: [
+        { name: "API_SERVER_ENABLED", value: "true" },
+        { name: "API_SERVER_HOST", value: "0.0.0.0" },
+        { name: "HERMES_DASHBOARD", value: "1" },
+        { name: "HERMES_DASHBOARD_HOST", value: "0.0.0.0" },
+      ],
     },
   ],
 };

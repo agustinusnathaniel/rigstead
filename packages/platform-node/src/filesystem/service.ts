@@ -16,7 +16,14 @@ export type PathKind = "missing" | "file" | "directory" | "symlink" | "other";
 
 /** Which low-level operation failed; carries the OS cause unredacted-free. */
 export class FileSystemOpError extends Data.TaggedError("FileSystemOpError")<{
-  readonly op: "read" | "inspect" | "ensure-directory" | "write" | "rename" | "remove";
+  readonly op:
+    | "read"
+    | "inspect"
+    | "ensure-directory"
+    | "write"
+    | "rename"
+    | "remove"
+    | "remove-directory";
   readonly path: string;
   readonly cause: unknown;
 }> {}
@@ -42,6 +49,8 @@ export interface FileSystemOps {
   readonly renamePath: (from: string, to: string) => Effect.Effect<void, FileSystemOpError>;
   /** Remove a file (not recursively); fails when the path cannot be removed. */
   readonly removePath: (path: string) => Effect.Effect<void, FileSystemOpError>;
+  /** Remove an empty directory; fails when the path cannot be removed. */
+  readonly removeDirectory: (path: string) => Effect.Effect<void, FileSystemOpError>;
 }
 
 /**

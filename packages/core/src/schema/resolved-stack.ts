@@ -9,6 +9,7 @@
 import { Schema } from "effect";
 import { BindingContribution } from "#schema/binding.ts";
 import { Capability, ProviderId, SecretReference } from "#schema/primitives.ts";
+import { ModelSelection } from "#schema/stack-spec.ts";
 
 /** A binding chosen during resolution. */
 export const ChosenBinding = Schema.Struct({
@@ -29,6 +30,8 @@ export const ResolutionConflict = Schema.Struct({
 /** The complete deployment-neutral resolution result. */
 export const ResolvedStack = Schema.Struct({
   stackName: Schema.NonEmptyString,
+  /** Explicit model routing is preserved for deployment renderers. */
+  model: Schema.optional(ModelSelection),
   selectedProviders: Schema.Array(ProviderId),
   chosenBindings: Schema.Array(ChosenBinding),
   transitiveDependencies: Schema.Array(ProviderId),

@@ -12,6 +12,13 @@ function contextOf(error: AppError): string | undefined {
   if ("path" in error && typeof error.path === "string" && error.path.length > 0) {
     return error.path;
   }
+  if ("conflicts" in error && Array.isArray(error.conflicts)) {
+    const first = error.conflicts[0];
+    if (typeof first === "object" && first !== null && "path" in first) {
+      const path = first.path;
+      if (typeof path === "string" && path.length > 0) return path;
+    }
+  }
   if ("subject" in error && typeof error.subject === "string" && error.subject.length > 0) {
     return error.subject;
   }

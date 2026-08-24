@@ -25,6 +25,8 @@ export const LogicalService = Schema.Struct({
   name: Schema.NonEmptyString,
   provider: ProviderId,
   image: Schema.optional(Schema.NonEmptyString),
+  command: Schema.optional(Schema.Array(Schema.String)),
+  restart: Schema.optional(Schema.Literals(["no", "always", "on-failure", "unless-stopped"])),
 });
 
 /** A configuration document the renderer must emit. */
@@ -35,12 +37,21 @@ export const ConfigurationDocument = Schema.Struct({
 });
 
 /** Reference to an environment variable consumed by the deployed stack. */
-export const EnvironmentReference = Schema.Struct({
+const EnvironmentReferenceBase = Schema.Struct({
   name: EnvironmentVariableName,
   secret: Schema.Boolean,
+  /** Fixed non-secret value supplied by the deployment profile, when present. */
+  value: Schema.optional(Schema.String),
   /** Logical service that consumes the variable, when attributable. */
   consumedBy: Schema.optional(Schema.NonEmptyString),
 });
+
+/** Secret references may never carry a literal value into a plan. */
+export const EnvironmentReference = EnvironmentReferenceBase.pipe(
+  Schema.refine(
+    (value): value is typeof value => value.secret !== true || value.value === undefined,
+  ),
+);
 
 /** A named network. */
 export const NetworkSpec = Schema.Struct({
@@ -63,7 +74,8 @@ export const VolumeSpec = Schema.Struct({
 
 /** A port exposure. */
 export const PortMapping = Schema.Struct({
-  port: PortNumber,
+  host: PortNumber,
+  container: PortNumber,
   protocol: Schema.Literals(["tcp", "udp"]),
   /** Logical service that publishes the port, when attributable. */
   service: Schema.optional(Schema.NonEmptyString),
@@ -75,13 +87,13 @@ export const StartupRelationship = Schema.Struct({
   dependsOn: Schema.NonEmptyString,
 });
 
-/** Intent to produce an artifact; realized by the renderer. */
+/** Intent to produce an artifact; `generator` names the responsible stage. */
 export const ArtifactIntent = Schema.Struct({
   path: ArtifactPath,
   generator: Schema.NonEmptyString,
 });
 
-/** The complete renderer-ready plan. */
+/** The complete generation plan consumed by renderer and application stages. */
 export const DeploymentPlan = Schema.Struct({
   stackName: Schema.NonEmptyString,
   logicalServices: Schema.Array(LogicalService),
@@ -92,6 +104,8 @@ export const DeploymentPlan = Schema.Struct({
   ports: Schema.Array(PortMapping),
   startupRelationships: Schema.Array(StartupRelationship),
   artifactIntents: Schema.Array(ArtifactIntent),
+  /** Deterministic operator-facing caveats collected during planning. */
+  warnings: Schema.Array(Schema.String),
 });
 
 export type LogicalService = typeof LogicalService.Type;

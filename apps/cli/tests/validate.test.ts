@@ -30,7 +30,7 @@ describe("klyro validate — happy path", () => {
     expect(run.code).toBe(0);
     expect(run.stderr).toBe("");
     expect(run.stdout).toBe(
-      'OK "personal-agent" is valid (4 provider(s), 2 secret reference(s) by name).\n',
+      'OK "personal-agent" is valid (4 provider(s), 5 secret reference(s) by name).\n',
     );
   });
 
@@ -48,7 +48,13 @@ describe("klyro validate — happy path", () => {
     expect(document.valid).toBe(true);
     expect(document.stackName).toBe("personal-agent");
     // Secrets are reported by NAME only (PRD Security and Privacy).
-    expect(document.requiredSecrets).toEqual(["OPENROUTER_API_KEY", "TELEGRAM_BOT_TOKEN"]);
+    expect(document.requiredSecrets).toEqual([
+      "OPENROUTER_API_KEY",
+      "TELEGRAM_BOT_TOKEN",
+      "HERMES_DASHBOARD_BASIC_AUTH_PASSWORD",
+      "HERMES_DASHBOARD_BASIC_AUTH_SECRET",
+      "API_SERVER_KEY",
+    ]);
   });
 });
 
@@ -159,8 +165,54 @@ describe("klyro validate — failure classes (exact codes + exit codes)", () => 
       expectedContext: "spec.model.provider",
     },
     {
-      // Conflicts carry no single path; the message lists the offending binding.
-      name: "unresolved binding conflict -> KL-RES-004 -> exit 3",
+      name: "model provider without model-access -> KL-RES-009 -> exit 3",
+      yaml: [
+        "apiVersion: klyro.dev/v1alpha1",
+        "kind: AgentStack",
+        "metadata:",
+        "  name: invalid-model-agent",
+        "spec:",
+        "  runtime:",
+        "    provider: hermes",
+        "  interfaces: []",
+        "  model:",
+        "    provider: mnemosyne",
+        "    model: invalid/model",
+        "    credential:",
+        "      environment: MNEMOSYNE_API_KEY",
+        "  deployment:",
+        "    renderer: compose",
+        "",
+      ].join("\n"),
+      expectedCode: "KL-RES-009",
+      expectedExit: 3,
+      expectedContext: "spec.model.provider",
+    },
+    {
+      name: "memory provider without a binding -> KL-RES-007 -> exit 3",
+      yaml: [
+        "apiVersion: klyro.dev/v1alpha1",
+        "kind: AgentStack",
+        "metadata:",
+        "  name: unbound-memory-agent",
+        "spec:",
+        "  runtime:",
+        "    provider: hermes",
+        "  memory:",
+        "    provider: openrouter",
+        "  interfaces: []",
+        "  deployment:",
+        "    renderer: compose",
+        "",
+      ].join("\n"),
+      expectedCode: "KL-RES-007",
+      expectedExit: 3,
+      expectedContext: "spec.memory.provider",
+    },
+    {
+      // Provider role validation runs before binding conflict inspection when
+      // the selected runtime is not a runtime provider.
+      name: "runtime role mismatch -> KL-RES-006 -> exit 3",
       yaml: [
         "apiVersion: klyro.dev/v1alpha1",
         "kind: AgentStack",
@@ -168,15 +220,14 @@ describe("klyro validate — failure classes (exact codes + exit codes)", () => 
         "  name: conflicted-agent",
         "spec:",
         "  runtime:",
-        "    provider: mnemosyne",
-        "  memory:",
-        "    provider: mnemosyne",
+        "    provider: openrouter",
         "  interfaces: []",
         "  deployment:",
         "    renderer: compose",
         "",
       ].join("\n"),
-      expectedCode: "KL-RES-004",
+      expectedCode: "KL-RES-006",
+      expectedContext: "spec.runtime.provider",
       expectedExit: 3,
     },
   ];

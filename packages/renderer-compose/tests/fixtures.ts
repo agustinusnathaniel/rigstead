@@ -65,9 +65,15 @@ const hermesEntry = {
       kind: "native",
       targetCapability: "hermes-memory-provider",
       contributes: {
-        configuration: { memoryBackend: "builtin", storagePath: "/data/memory" },
+        configuration: {
+          memory: { memory_enabled: true, user_profile_enabled: true },
+          tool_loop_guardrails: { hard_stop_enabled: true },
+        },
         services: ["hermes"],
-        mounts: [{ source: "hermes-data", target: "/data" }],
+        warnings: [
+          "Hermes stores configuration, sessions, credentials, skills, and built-in memory " +
+            "on the hermes-data volume; deleting that volume permanently removes agent state.",
+        ],
       },
     },
   ],
@@ -78,10 +84,10 @@ const mnemosyneEntry = {
     id: "mnemosyne",
     kind: "service",
     displayName: "Mnemosyne",
-    description: "Persistent memory service.",
+    description: "Native persistent-memory plugin.",
     status: "supported",
     providesCapabilities: ["persistent-memory"],
-    requiresCapabilities: [],
+    requiresCapabilities: ["agent-runtime"],
     documentationReferences: ["https://klyro.dev/providers/mnemosyne"],
   },
   bindings: [
@@ -92,13 +98,18 @@ const mnemosyneEntry = {
       targetCapability: "hermes-memory-provider",
       contributes: {
         configuration: {
-          image: "ghcr.io/klyro/mnemosyne:v0.1.0",
-          internalPort: 8475,
-          storageEngine: "sqlite",
+          memory: {
+            provider: "mnemosyne",
+            mnemosyne: { auto_sleep: true, sleep_threshold: 20 },
+          },
         },
-        services: ["mnemosyne"],
-        environmentRequirements: [{ name: "MNEMOSYNE_LOG_LEVEL" }],
-        mounts: [{ source: "mnemosyne-data", target: "/data" }],
+        services: ["hermes"],
+        warnings: [
+          "The first start downloads pinned Mnemosyne packages and local embedding support; " +
+            "allow outbound package access and at least 2 GB of free memory.",
+          "Mnemosyne data and its persistent plugin venv live on hermes-data; deleting the " +
+            "volume erases long-term memory and requires reinstalling the plugin.",
+        ],
       },
     },
   ],
@@ -122,12 +133,17 @@ const telegramEntry = {
       kind: "native",
       targetCapability: "agent-runtime",
       contributes: {
-        configuration: {
-          image: "ghcr.io/klyro/telegram-gateway:v0.1.0",
-          pollIntervalSeconds: 5,
-        },
-        services: ["telegram-gateway"],
-        environmentRequirements: [{ name: "TELEGRAM_BOT_TOKEN", secret: true }],
+        services: ["hermes"],
+        environmentRequirements: [
+          { name: "TELEGRAM_BOT_TOKEN", secret: true },
+          { name: "TELEGRAM_ALLOWED_USERS" },
+        ],
+        warnings: [
+          "The bot token grants full control of the Telegram bot; keep it in the ignored .env " +
+            "file and never commit it.",
+          "TELEGRAM_ALLOWED_USERS must contain trusted numeric Telegram user IDs; never use a " +
+            "wildcard for an internet-reachable bot.",
+        ],
       },
     },
   ],
@@ -152,14 +168,20 @@ const hermesWebuiEntry = {
       targetCapability: "agent-runtime",
       contributes: {
         dependencies: ["hermes"],
-        configuration: {
-          image: "ghcr.io/klyro/hermes-webui:v0.1.0",
-          port: 3000,
-          apiBaseUrl: "http://hermes:8080",
-        },
-        services: ["hermes-webui"],
-        mounts: [
-          { source: "./config/integrations/hermes-webui", target: "/config", readOnly: true },
+        services: ["hermes"],
+        environmentRequirements: [
+          { name: "HERMES_DASHBOARD_BASIC_AUTH_USERNAME" },
+          { name: "HERMES_DASHBOARD_BASIC_AUTH_PASSWORD", secret: true },
+          { name: "HERMES_DASHBOARD_BASIC_AUTH_SECRET", secret: true },
+          { name: "API_SERVER_KEY", secret: true },
+        ],
+        warnings: [
+          "The generated dashboard uses Hermes' username/password gate and is intended for a " +
+            "trusted LAN or VPN. Use Hermes' OAuth provider before exposing it publicly.",
+          "Set HERMES_DASHBOARD_BASIC_AUTH_SECRET to at least 32 random bytes (for example, " +
+            "generate it with `openssl rand -base64 32`) so login sessions survive restarts.",
+          "Set API_SERVER_KEY to at least 8 random characters (for example, generate it with " +
+            "`openssl rand -hex 32`) before exposing port 8642.",
         ],
       },
     },
@@ -244,24 +266,73 @@ export const fixtureProfile: ComposeDeploymentProfile = {
     {
       provider: "hermes",
       service: "hermes",
-      image: "ghcr.io/klyro/hermes:v0.1.0",
-      ports: [{ container: 8080, host: 8080 }],
+      image:
+        "nousresearch/hermes-agent:v2026.8.18@sha256:22e37bb4ed1b0f50cb6bd991dca7ecacd6c9f29df9b4a20fc989d32bc763ccf6",
+      command: ["gateway", "run"],
+      restart: "unless-stopped",
+      mounts: [{ source: "hermes-data", target: "/opt/data" }],
+      configuration: {
+        path: "config/hermes/config.yaml",
+        target: "/opt/data/config.yaml",
+        format: "yaml",
+        defaults: {
+          memory: { memory_enabled: true, user_profile_enabled: true },
+          tool_loop_guardrails: { hard_stop_enabled: true },
+        },
+      },
+      operationalNotes: [
+        "Hermes configuration, credentials, sessions, skills, and memory live on the " +
+          "hermes-data volume. Back it up; deleting the volume permanently removes agent state.",
+      ],
     },
     {
       provider: "mnemosyne",
-      service: "mnemosyne",
-      image: "ghcr.io/klyro/mnemosyne:v0.1.0",
+      service: "hermes",
+      image:
+        "nousresearch/hermes-agent:v2026.8.18@sha256:22e37bb4ed1b0f50cb6bd991dca7ecacd6c9f29df9b4a20fc989d32bc763ccf6",
+      commandOverride: [
+        "/bin/sh",
+        "-lc",
+        [
+          "set -eu",
+          'VENV="/opt/data/venvs/mnemosyne"',
+          'if [ ! -x "$$VENV/bin/python" ] || ! "$$VENV/bin/python" -c \'import importlib.metadata as m; raise SystemExit(0 if m.version("mnemosyne-memory") == "3.15.1" and m.version("mnemosyne-hermes") == "0.5.0" else 1)\'; then',
+          '  /opt/hermes/.venv/bin/python -m venv "$$VENV"',
+          '  "$$VENV/bin/python" -m pip install --disable-pip-version-check --upgrade "mnemosyne-memory[embeddings]==3.15.1" "mnemosyne-hermes==0.5.0"',
+          "fi",
+          'if [ ! -f "/opt/data/plugins/mnemosyne/mnemosyne-wrapper.json" ]; then',
+          '  HERMES_HOME=/opt/data "$$VENV/bin/mnemosyne-hermes" install --mode wrapper --python "$$VENV/bin/python"',
+          "fi",
+          'HERMES_HOME=/opt/data "$$VENV/bin/mnemosyne-hermes" status',
+          "exec hermes gateway run",
+        ].join("\n"),
+      ],
+      environment: [
+        { name: "MNEMOSYNE_HOST_LLM_ENABLED", value: "true" },
+        { name: "MNEMOSYNE_LLM_ENABLED", value: "true" },
+      ],
     },
     {
       provider: "telegram",
-      service: "telegram-gateway",
-      image: "ghcr.io/klyro/telegram-gateway:v0.1.0",
+      service: "hermes",
+      image:
+        "nousresearch/hermes-agent:v2026.8.18@sha256:22e37bb4ed1b0f50cb6bd991dca7ecacd6c9f29df9b4a20fc989d32bc763ccf6",
     },
     {
       provider: "hermes-webui",
-      service: "hermes-webui",
-      image: "ghcr.io/klyro/hermes-webui:v0.1.0",
-      ports: [{ container: 3000, host: 3000 }],
+      service: "hermes",
+      image:
+        "nousresearch/hermes-agent:v2026.8.18@sha256:22e37bb4ed1b0f50cb6bd991dca7ecacd6c9f29df9b4a20fc989d32bc763ccf6",
+      ports: [
+        { container: 8642, host: 8642 },
+        { container: 9119, host: 9119 },
+      ],
+      environment: [
+        { name: "API_SERVER_ENABLED", value: "true" },
+        { name: "API_SERVER_HOST", value: "0.0.0.0" },
+        { name: "HERMES_DASHBOARD", value: "1" },
+        { name: "HERMES_DASHBOARD_HOST", value: "0.0.0.0" },
+      ],
     },
   ],
 };

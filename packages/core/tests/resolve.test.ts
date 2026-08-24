@@ -11,8 +11,29 @@ import {
   unknownProviderStack,
 } from "./fixtures.ts";
 
+const selectedStackBindings = [
+  makeBinding({
+    id: "mnemosyne-test-binding",
+    provider: "mnemosyne",
+    kind: "native",
+    targetCapability: "hermes-memory-provider",
+  }),
+  makeBinding({
+    id: "telegram-selected-binding",
+    provider: "telegram",
+    kind: "native",
+    targetCapability: "agent-runtime",
+  }),
+  makeBinding({
+    id: "webui-selected-binding",
+    provider: "hermes-webui",
+    kind: "native",
+    targetCapability: "agent-runtime",
+  }),
+];
+
 describe("resolveStack — supported fixture", () => {
-  const result = resolveStack(supportedStack, catalog);
+  const result = resolveStack(supportedStack, catalog, selectedStackBindings);
 
   it("resolves successfully", () => {
     expect(result._tag).toBe("Success");
@@ -32,6 +53,11 @@ describe("resolveStack — supported fixture", () => {
     if (result._tag !== "Success") throw new Error("expected success");
     expect(result.success.stackName).toBe("personal-agent");
     expect(result.success.requiredSecrets).toEqual([{ environment: "OPENROUTER_API_KEY" }]);
+  });
+
+  it("preserves the explicit model selection for downstream renderers", () => {
+    if (result._tag !== "Success") throw new Error("expected success");
+    expect(result.success.model).toEqual(supportedStack.spec.model);
   });
 
   it("produces a conflict-free deployment-neutral stack", () => {
@@ -83,7 +109,7 @@ describe("resolveStack — missing capability fixture", () => {
 
 describe("resolveStack — model provider validation", () => {
   it("accepts the supported fixture whose model provider is curated", () => {
-    const result = resolveStack(supportedStack, catalog);
+    const result = resolveStack(supportedStack, catalog, selectedStackBindings);
     expect(result._tag).toBe("Success");
   });
 
@@ -102,6 +128,36 @@ describe("resolveStack — model provider validation", () => {
     );
   });
 
+  it("fails a known provider that lacks model-access with KL-RES-009", () => {
+    const result = resolveStack(
+      makeSpec({
+        apiVersion: "klyro.dev/v1alpha1",
+        kind: "AgentStack",
+        metadata: { name: "invalid-model-provider" },
+        spec: {
+          runtime: { provider: "hermes" },
+          interfaces: [],
+          model: {
+            provider: "mnemosyne",
+            model: "not-a-model",
+            credential: { environment: "MNEMOSYNE_API_KEY" },
+          },
+          deployment: { renderer: "compose" },
+        },
+      }),
+      catalog,
+    );
+    expect(result._tag).toBe("Failure");
+    if (result._tag !== "Failure") return;
+    expect(result.failure).toMatchObject({
+      _tag: "ModelCapabilityMissing",
+      code: "KL-RES-009",
+      path: "spec.model.provider",
+      providerId: "mnemosyne",
+      capability: "model-access",
+    });
+  });
+
   it("does not require a model provider when spec.model is absent", () => {
     const result = resolveStack(
       {
@@ -109,13 +165,111 @@ describe("resolveStack — model provider validation", () => {
         spec: { ...supportedStack.spec, model: undefined },
       },
       catalog.filter((descriptor) => descriptor.id !== "openrouter"),
+      selectedStackBindings,
     );
     expect(result._tag).toBe("Success");
   });
 });
 
+describe("resolveStack — provider slot and binding semantics", () => {
+  it("rejects a service selected in the runtime slot with KL-RES-006", () => {
+    const result = resolveStack(
+      makeSpec({
+        ...supportedStack,
+        spec: {
+          ...supportedStack.spec,
+          runtime: { provider: "openrouter" },
+          memory: undefined,
+          interfaces: [],
+          model: undefined,
+        },
+      }),
+      catalog,
+    );
+    expect(result._tag).toBe("Failure");
+    if (result._tag !== "Failure") return;
+    expect(result.failure).toMatchObject({
+      _tag: "ProviderRoleMismatch",
+      code: "KL-RES-006",
+      path: "spec.runtime.provider",
+      providerId: "openrouter",
+      slot: "runtime",
+      expectedKind: "runtime",
+      actualKind: "service",
+    });
+  });
+
+  it("rejects a selected memory provider with no applicable binding (KL-RES-007)", () => {
+    const builtinMemoryBinding = makeBinding({
+      id: "hermes-builtin-memory-for-no-op",
+      provider: "hermes",
+      kind: "native",
+      targetCapability: "hermes-memory-provider",
+    });
+    const result = resolveStack(
+      makeSpec({
+        ...supportedStack,
+        spec: {
+          ...supportedStack.spec,
+          memory: { provider: "openrouter" },
+          interfaces: [],
+          model: undefined,
+        },
+      }),
+      catalog,
+      [builtinMemoryBinding],
+    );
+    expect(result._tag).toBe("Failure");
+    if (result._tag !== "Failure") return;
+    expect(result.failure).toMatchObject({
+      _tag: "ProviderBindingUnavailable",
+      code: "KL-RES-007",
+      path: "spec.memory.provider",
+      providerId: "openrouter",
+      slot: "memory",
+      runtimeProvider: "hermes",
+    });
+  });
+
+  it("rejects a selected interface provider with no applicable binding (KL-RES-007)", () => {
+    const builtinMemoryBinding = makeBinding({
+      id: "hermes-builtin-memory-for-interface-no-op",
+      provider: "hermes",
+      kind: "native",
+      targetCapability: "hermes-memory-provider",
+    });
+    const result = resolveStack(
+      makeSpec({
+        ...supportedStack,
+        spec: {
+          ...supportedStack.spec,
+          memory: undefined,
+          interfaces: [{ provider: "telegram" }],
+          model: undefined,
+        },
+      }),
+      catalog,
+      [builtinMemoryBinding],
+    );
+    expect(result._tag).toBe("Failure");
+    if (result._tag !== "Failure") return;
+    expect(result.failure).toMatchObject({
+      _tag: "ProviderBindingUnavailable",
+      code: "KL-RES-007",
+      path: "spec.interfaces[0].provider",
+      providerId: "telegram",
+      slot: "interface",
+      runtimeProvider: "hermes",
+    });
+  });
+});
+
 /** Minimal synthetic service descriptor for dependency-expansion fixtures. */
-const serviceDescriptor = (id: string, providesCapabilities: Array<string>) =>
+const serviceDescriptor = (
+  id: string,
+  providesCapabilities: Array<string>,
+  requiresCapabilities: Array<string> = [],
+) =>
   makeDescriptor({
     id,
     kind: "service",
@@ -123,7 +277,7 @@ const serviceDescriptor = (id: string, providesCapabilities: Array<string>) =>
     description: "",
     status: "supported",
     providesCapabilities,
-    requiresCapabilities: [],
+    requiresCapabilities,
     documentationReferences: [],
   });
 
@@ -136,6 +290,12 @@ const depBinding = (id: string, provider: string, dependencies?: Array<string>) 
     targetCapability: "agent-runtime",
     ...(dependencies === undefined ? {} : { contributes: { dependencies } }),
   });
+
+// Minimal selected-interface bindings used when a test supplies a partial
+// binding catalog. Production resolution receives the complete catalog; these
+// fixtures keep the focused tests explicit about which selections are real.
+const telegramBinding = depBinding("telegram-test-binding", "telegram");
+const webuiBinding = depBinding("webui-test-binding", "hermes-webui");
 
 describe("resolveStack — transitive dependency expansion", () => {
   // Diamond over one capability: webui -> [left, right]; left -> [shared];
@@ -168,6 +328,35 @@ describe("resolveStack — transitive dependency expansion", () => {
       "left-service",
       "right-service",
       "shared",
+    ]);
+  });
+
+  it("revisits earlier dependencies when a later sibling unlocks their binding", () => {
+    const early = serviceDescriptor("early-service", []);
+    const late = serviceDescriptor("late-capability-service", ["late-capability"]);
+    const tail = serviceDescriptor("tail-service", []);
+    const rootBinding = depBinding("webui-sibling-deps", "hermes-webui", [
+      "early-service",
+      "late-capability-service",
+    ]);
+    const unlockedBinding = makeBinding({
+      id: "early-unlocked-by-late",
+      provider: "early-service",
+      kind: "native",
+      targetCapability: "late-capability",
+      contributes: { dependencies: ["tail-service"] },
+    });
+
+    const result = resolveStack(
+      diamondStack,
+      [...catalog, early, late, tail],
+      [rootBinding, unlockedBinding],
+    );
+    if (result._tag !== "Success") throw new Error("expected success");
+    expect(result.success.transitiveDependencies).toEqual([
+      "early-service",
+      "late-capability-service",
+      "tail-service",
     ]);
   });
 
@@ -244,6 +433,70 @@ describe("resolveStack — transitive dependency expansion", () => {
     expect(error.path).toBe("bindings.webui-ghost-dep.contributes.dependencies");
     expect(error.message).toContain('"webui-ghost-dep"');
   });
+
+  it("fails when a discovered dependency requires an unavailable capability (KL-RES-008)", () => {
+    const requiringService = serviceDescriptor(
+      "dependency-requiring-capability",
+      [],
+      ["capability-not-supplied"],
+    );
+    const dependencyBinding = depBinding("webui-requiring-dependency", "hermes-webui", [
+      "dependency-requiring-capability",
+    ]);
+    const result = resolveStack(
+      diamondStack,
+      [...diamondCatalog, requiringService],
+      [dependencyBinding, webuiBinding],
+    );
+    expect(result._tag).toBe("Failure");
+    if (result._tag !== "Failure") return;
+    expect(result.failure).toMatchObject({
+      _tag: "UnsatisfiedDependencyCapability",
+      code: "KL-RES-008",
+      path: "bindings.webui-requiring-dependency.contributes.dependencies",
+      providerId: "dependency-requiring-capability",
+      capability: "capability-not-supplied",
+      sourceBindingId: "webui-requiring-dependency",
+    });
+  });
+
+  it("materializes contributions from discovered provider bindings", () => {
+    const dependentService = serviceDescriptor("dependent-service", ["dependent-capability"]);
+    const rootBinding = makeBinding({
+      id: "webui-with-dependent-service",
+      provider: "hermes-webui",
+      kind: "native",
+      targetCapability: "agent-runtime",
+      contributes: { dependencies: ["dependent-service"] },
+    });
+    const dependentBinding = makeBinding({
+      id: "dependent-service-binding",
+      provider: "dependent-service",
+      kind: "native",
+      targetCapability: "agent-runtime",
+      contributes: {
+        configuration: { dependent: { enabled: true } },
+        environmentRequirements: [{ name: "DEPENDENT_SECRET", secret: true }],
+        warnings: ["dependent service warning"],
+      },
+    });
+
+    const result = resolveStack(
+      diamondStack,
+      [...catalog, dependentService],
+      [rootBinding, dependentBinding],
+    );
+    if (result._tag !== "Success") throw new Error("expected success");
+    expect(result.success.transitiveDependencies).toEqual(["dependent-service"]);
+    expect(result.success.chosenBindings.map((binding) => binding.bindingId)).toContain(
+      "dependent-service-binding",
+    );
+    expect(result.success.normalizedConfiguration["dependent-service"]).toEqual({
+      dependent: { enabled: true },
+    });
+    expect(result.success.requiredSecrets).toEqual([{ environment: "DEPENDENT_SECRET" }]);
+    expect(result.success.warnings).toEqual(["dependent service warning"]);
+  });
 });
 
 describe("resolveStack — unresolved binding conflicts", () => {
@@ -314,7 +567,7 @@ describe("resolveStack — unresolved binding conflicts", () => {
     const result = resolveStack(
       { ...supportedStack, spec: { ...supportedStack.spec, memory: undefined } },
       catalog,
-      [mnemosyneBinding],
+      [mnemosyneBinding, telegramBinding, webuiBinding],
     );
     if (result._tag !== "Success") throw new Error("expected success");
     expect(result.success.unresolvedConflicts).toEqual([]);
@@ -337,10 +590,14 @@ describe("resolveStack — unresolved binding conflicts", () => {
     const result = resolveStack(supportedStack, catalog, [
       builtinMemoryBinding,
       externalMemoryBinding,
+      telegramBinding,
+      webuiBinding,
     ]);
     if (result._tag !== "Success") throw new Error("expected success");
     expect(result.success.chosenBindings.map((chosen) => chosen.bindingId)).toEqual([
       "mnemosyne-native",
+      "telegram-test-binding",
+      "webui-test-binding",
     ]);
     // The dropped self-binding contributes no warnings or conflicts.
     expect(result.success.warnings).toEqual([]);
@@ -370,6 +627,7 @@ describe("resolveStack — normalized configuration and warnings", () => {
         warnings: ["token warning", "memory volume warning"],
       },
     }),
+    webuiBinding,
   ];
 
   it("keys configuration contributions by contributing provider", () => {
@@ -394,6 +652,8 @@ describe("resolveStack — normalized configuration and warnings", () => {
           configuration: { internalPort: 9999, storageEngine: "sqlite" },
         },
       }),
+      telegramBinding,
+      webuiBinding,
     ];
     const result = resolveStack(supportedStack, catalog, layeredBindings);
     if (result._tag !== "Success") throw new Error("expected success");
@@ -404,14 +664,42 @@ describe("resolveStack — normalized configuration and warnings", () => {
     });
   });
 
+  it("deep-merges nested configuration contributions", () => {
+    const nestedBindings = [
+      makeBinding({
+        id: "mnemosyne-nested-first",
+        provider: "mnemosyne",
+        kind: "native",
+        targetCapability: "hermes-memory-provider",
+        contributes: { configuration: { nested: { first: true } } },
+      }),
+      makeBinding({
+        id: "mnemosyne-nested-second",
+        provider: "mnemosyne",
+        kind: "native",
+        targetCapability: "persistent-memory",
+        contributes: { configuration: { nested: { second: true } } },
+      }),
+    ];
+    const result = resolveStack(supportedStack, catalog, [
+      ...nestedBindings,
+      telegramBinding,
+      webuiBinding,
+    ]);
+    if (result._tag !== "Success") throw new Error("expected success");
+    expect(result.success.normalizedConfiguration.mnemosyne).toEqual({
+      nested: { first: true, second: true },
+    });
+  });
+
   it("propagates binding warnings deduplicated in chosen order", () => {
     const result = resolveStack(supportedStack, catalog, configBindings);
     if (result._tag !== "Success") throw new Error("expected success");
     expect(result.success.warnings).toEqual(["memory volume warning", "token warning"]);
   });
 
-  it("leaves configuration, warnings, and dependencies empty without bindings", () => {
-    const result = resolveStack(supportedStack, catalog);
+  it("leaves configuration, warnings, and dependencies empty without contributions", () => {
+    const result = resolveStack(supportedStack, catalog, selectedStackBindings);
     if (result._tag !== "Success") throw new Error("expected success");
     expect(result.success.normalizedConfiguration).toEqual({});
     expect(result.success.warnings).toEqual([]);

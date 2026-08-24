@@ -9,7 +9,12 @@ import { describe, expect, it } from "vite-plus/test";
 import { resolveStack } from "@klyro/core/resolve";
 import { canonicalJsonStringify } from "@klyro/core/schema/serialize";
 import { v01Bindings, v01Descriptors } from "#catalog.ts";
-import { builtinMemoryStack, supportedStack, telegramWithoutRuntimeStack } from "./fixtures.ts";
+import {
+  builtinMemoryStack,
+  supportedStack,
+  telegramWithoutRuntimeStack,
+  unboundMemoryStack,
+} from "./fixtures.ts";
 
 describe("resolveStack — full v0.1 stack against the real catalog", () => {
   const result = resolveStack(supportedStack, v01Descriptors, v01Bindings);
@@ -50,12 +55,12 @@ describe("resolveStack — full v0.1 stack against the real catalog", () => {
     expect(ids).not.toContain("hermes-builtin-memory");
   });
 
-  it("makes implicit supporting services visible through contributions", () => {
+  it("attaches all native integrations to the existing Hermes service", () => {
     if (result._tag !== "Success") throw new Error("expected success");
     const services = result.success.chosenBindings.flatMap(
       (binding) => binding.contributes?.services ?? [],
     );
-    expect(services).toEqual(["mnemosyne", "telegram-gateway", "hermes-webui"]);
+    expect(services).toEqual(["hermes", "hermes", "hermes"]);
   });
 
   it("surfaces required secrets by environment-variable name only", () => {
@@ -63,15 +68,35 @@ describe("resolveStack — full v0.1 stack against the real catalog", () => {
     expect(result.success.requiredSecrets).toEqual([
       { environment: "OPENROUTER_API_KEY" },
       { environment: "TELEGRAM_BOT_TOKEN" },
+      { environment: "HERMES_DASHBOARD_BASIC_AUTH_PASSWORD" },
+      { environment: "HERMES_DASHBOARD_BASIC_AUTH_SECRET" },
+      { environment: "API_SERVER_KEY" },
     ]);
   });
 
-  it("carries persistence mounts into the resolved stack", () => {
+  it("carries native Mnemosyne configuration into the resolved stack", () => {
     if (result._tag !== "Success") throw new Error("expected success");
     const mnemosyne = result.success.chosenBindings.find(
       (binding) => binding.bindingId === "mnemosyne-native",
     );
-    expect(mnemosyne?.contributes?.mounts).toEqual([{ source: "mnemosyne-data", target: "/data" }]);
+    expect(mnemosyne?.contributes?.configuration).toEqual({
+      memory: {
+        provider: "mnemosyne",
+        mnemosyne: { auto_sleep: true, sleep_threshold: 20 },
+      },
+    });
+  });
+
+  it("preserves the resolved provider configuration fragment for planning", () => {
+    if (result._tag !== "Success") throw new Error("expected success");
+    expect(result.success.normalizedConfiguration).toEqual({
+      mnemosyne: {
+        memory: {
+          provider: "mnemosyne",
+          mnemosyne: { auto_sleep: true, sleep_threshold: 20 },
+        },
+      },
+    });
   });
 
   it("is deterministic across repeated runs", () => {
@@ -101,6 +126,22 @@ describe("resolveStack — Hermes built-in memory fallback", () => {
   it("requires no secrets when no model or token is configured", () => {
     if (result._tag !== "Success") throw new Error("expected success");
     expect(result.success.requiredSecrets).toEqual([]);
+  });
+});
+
+describe("resolveStack — selected provider binding coverage", () => {
+  it("rejects a real catalog service selected as memory when it has no binding", () => {
+    const result = resolveStack(unboundMemoryStack, v01Descriptors, v01Bindings);
+    expect(result._tag).toBe("Failure");
+    if (result._tag !== "Failure") return;
+    expect(result.failure).toMatchObject({
+      _tag: "ProviderBindingUnavailable",
+      code: "KL-RES-007",
+      path: "spec.memory.provider",
+      providerId: "openrouter",
+      slot: "memory",
+      runtimeProvider: "hermes",
+    });
   });
 });
 

@@ -62,6 +62,7 @@ export const FileSystemLayer = Layer.succeed(FileSystem, {
   writeTextFile: (path, data) => op("write", path, () => nodeFs.writeFile(path, data, "utf8")),
   renamePath: (from, to) => op("rename", from, () => nodeFs.rename(from, to)),
   removePath: (path) => op("remove", path, () => nodeFs.unlink(path)),
+  removeDirectory: (path) => op("remove-directory", path, () => nodeFs.rmdir(path)),
 } satisfies FileSystemOps);
 
 export const resolveNodePath = (...segments: Array<string>): string =>
