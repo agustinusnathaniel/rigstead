@@ -1,10 +1,10 @@
 /**
- * Mnemosyne: the v0.1 external persistent-memory service (PRD "Supported
- * memory choices").
+ * Mnemosyne: the v0.1 persistent-memory provider (PRD "Supported memory
+ * choices").
  *
- * Mnemosyne runs as its own Docker service and binds the runtime's
- * `hermes-memory-provider` capability natively, overriding Hermes built-in
- * memory when selected.
+ * Mnemosyne is installed into a persistent side venv and registered as a
+ * native Hermes memory plugin. It is not a REST sidecar: upstream explicitly
+ * documents the plugin/wrapper installation path for the official image.
  */
 import { defineCatalogEntry } from "#catalog-entry.ts";
 
@@ -14,26 +14,20 @@ export const mnemosyneEntry = defineCatalogEntry({
     kind: "service",
     displayName: "Mnemosyne",
     description:
-      "Persistent memory service for Hermes. Stores long-term agent memory in " +
-      "a dedicated container with a named data volume.",
+      "Native persistent-memory plugin for Hermes, installed in the runtime's " +
+      "durable data volume.",
     status: "supported",
     configurationSchema: {
       type: "object",
       properties: {
-        image: { type: "string", description: "Container image reference for the service." },
-        internalPort: {
-          type: "number",
-          description: "Port Mnemosyne listens on inside the network.",
-        },
-        storageEngine: { type: "string", enum: ["sqlite"] },
+        memory: { type: "object", description: "Hermes memory-provider configuration." },
       },
-      required: ["image"],
     },
     providesCapabilities: ["persistent-memory"],
-    requiresCapabilities: [],
+    requiresCapabilities: ["agent-runtime"],
     documentationReferences: [
-      "https://klyro.dev/providers/mnemosyne",
-      "https://klyro.dev/providers/mnemosyne#persistence",
+      "https://github.com/mnemosyne-oss/mnemosyne/blob/main/docs/hermes-integration.md",
+      "https://github.com/mnemosyne-oss/mnemosyne/blob/main/docs/configuration.md",
     ],
   },
   bindings: [
@@ -44,16 +38,20 @@ export const mnemosyneEntry = defineCatalogEntry({
       targetCapability: "hermes-memory-provider",
       contributes: {
         configuration: {
-          image: "ghcr.io/klyro/mnemosyne:v0.1.0",
-          internalPort: 8475,
-          storageEngine: "sqlite",
+          memory: {
+            provider: "mnemosyne",
+            mnemosyne: {
+              auto_sleep: true,
+              sleep_threshold: 20,
+            },
+          },
         },
-        services: ["mnemosyne"],
-        environmentRequirements: [{ name: "MNEMOSYNE_LOG_LEVEL" }],
-        mounts: [{ source: "mnemosyne-data", target: "/data" }],
+        services: ["hermes"],
         warnings: [
-          "Mnemosyne persists long-term memory on the mnemosyne-data volume; " +
-            "deleting the volume erases agent memory.",
+          "The first start downloads pinned Mnemosyne packages and local embedding support; " +
+            "allow outbound package access and at least 2 GB of free memory.",
+          "Mnemosyne data and its persistent plugin venv live on hermes-data; deleting the " +
+            "volume erases long-term memory and requires reinstalling the plugin.",
         ],
         validationRules: [
           {

@@ -20,17 +20,18 @@ export const hermesEntry = defineCatalogEntry({
     configurationSchema: {
       type: "object",
       properties: {
-        image: { type: "string", description: "Container image reference for the runtime." },
-        httpPort: { type: "number", description: "HTTP port exposing the agent API." },
-        logLevel: { type: "string", enum: ["debug", "info", "warn", "error"] },
+        memory: { type: "object", description: "Hermes memory configuration." },
+        tool_loop_guardrails: {
+          type: "object",
+          description: "Circuit-breaker settings for unattended gateway sessions.",
+        },
       },
-      required: ["image"],
     },
     providesCapabilities: ["agent-runtime", "hermes-memory-provider"],
     requiresCapabilities: [],
     documentationReferences: [
-      "https://klyro.dev/providers/hermes",
-      "https://klyro.dev/providers/hermes#memory-backends",
+      "https://github.com/NousResearch/hermes-agent/blob/main/website/docs/user-guide/docker.md",
+      "https://github.com/NousResearch/hermes-agent/blob/main/website/docs/user-guide/features/memory-providers.md",
     ],
   },
   bindings: [
@@ -41,15 +42,18 @@ export const hermesEntry = defineCatalogEntry({
       targetCapability: "hermes-memory-provider",
       contributes: {
         configuration: {
-          memoryBackend: "builtin",
-          storagePath: "/data/memory",
+          memory: {
+            memory_enabled: true,
+            user_profile_enabled: true,
+          },
+          tool_loop_guardrails: {
+            hard_stop_enabled: true,
+          },
         },
         services: ["hermes"],
-        mounts: [{ source: "hermes-data", target: "/data" }],
         warnings: [
-          "Hermes built-in memory stores conversation state on the hermes-data volume; " +
-            "deleting the volume erases agent memory, and switching to Mnemosyne later " +
-            "does not migrate built-in memory contents.",
+          "Hermes stores configuration, sessions, credentials, skills, and built-in memory " +
+            "on the hermes-data volume; deleting that volume permanently removes agent state.",
         ],
         validationRules: [
           {

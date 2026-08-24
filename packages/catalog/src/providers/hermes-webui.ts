@@ -2,9 +2,9 @@
  * Hermes WebUI: the v0.1 web interface integration (PRD "Supported
  * interfaces").
  *
- * The WebUI runs as its own Docker service, requires the runtime's
- * `agent-runtime` capability plus Hermes-compatible memory
- * (`hermes-memory-provider`), and depends on the runtime service being up.
+ * The WebUI is Hermes' built-in supervised dashboard, enabled in the same
+ * container as the gateway. A non-loopback bind engages Hermes' fail-closed
+ * authentication gate, so the curated binding requires explicit credentials.
  */
 import { defineCatalogEntry } from "#catalog-entry.ts";
 
@@ -13,24 +13,17 @@ export const hermesWebuiEntry = defineCatalogEntry({
     id: "hermes-webui",
     kind: "integration",
     displayName: "Hermes WebUI",
-    description:
-      "Hermes-compatible web interface. Serves a browser UI backed by the " +
-      "runtime's HTTP agent API.",
+    description: "Built-in Hermes dashboard for configuration, sessions, credentials, and chat.",
     status: "supported",
     configurationSchema: {
       type: "object",
-      properties: {
-        image: { type: "string", description: "Container image reference for the WebUI." },
-        port: { type: "number", description: "Host-facing port the UI is served on." },
-        apiBaseUrl: { type: "string", description: "Runtime agent API base URL." },
-      },
-      required: ["image"],
+      properties: {},
     },
     providesCapabilities: ["http-agent-api"],
     requiresCapabilities: ["agent-runtime", "hermes-memory-provider"],
     documentationReferences: [
-      "https://klyro.dev/providers/hermes-webui",
-      "https://klyro.dev/providers/hermes#http-api",
+      "https://github.com/NousResearch/hermes-agent/blob/main/website/docs/user-guide/docker.md#running-the-dashboard",
+      "https://github.com/NousResearch/hermes-agent/blob/main/website/docs/user-guide/features/web-dashboard.md#authentication-gated-mode",
     ],
   },
   bindings: [
@@ -41,18 +34,20 @@ export const hermesWebuiEntry = defineCatalogEntry({
       targetCapability: "agent-runtime",
       contributes: {
         dependencies: ["hermes"],
-        configuration: {
-          image: "ghcr.io/klyro/hermes-webui:v0.1.0",
-          port: 3000,
-          apiBaseUrl: "http://hermes:8080",
-        },
-        services: ["hermes-webui"],
-        mounts: [
-          { source: "./config/integrations/hermes-webui", target: "/config", readOnly: true },
+        services: ["hermes"],
+        environmentRequirements: [
+          { name: "HERMES_DASHBOARD_BASIC_AUTH_USERNAME" },
+          { name: "HERMES_DASHBOARD_BASIC_AUTH_PASSWORD", secret: true },
+          { name: "HERMES_DASHBOARD_BASIC_AUTH_SECRET", secret: true },
+          { name: "API_SERVER_KEY", secret: true },
         ],
         warnings: [
-          "The WebUI has no built-in authentication; expose port 3000 only on trusted " +
-            "networks or behind an authenticating proxy.",
+          "The generated dashboard uses Hermes' username/password gate and is intended for " +
+            "a trusted LAN or VPN. Use Hermes' OAuth provider before exposing it publicly.",
+          "Set HERMES_DASHBOARD_BASIC_AUTH_SECRET to at least 32 random bytes (for example, " +
+            "generate it with `openssl rand -base64 32`) so login sessions survive restarts.",
+          "Set API_SERVER_KEY to at least 8 random characters (for example, generate it with " +
+            "`openssl rand -hex 32`) before exposing port 8642.",
         ],
         validationRules: [
           {
