@@ -259,6 +259,16 @@ importers:
       '@clack/prompts':
         specifier: 'catalog:'
         version: 1.7.0
+      citty:
+        specifier: 'catalog:'
+        version: 0.2.2
+      effect:
+        specifier: 'catalog:'
+        version: 4.0.0-rc.111
+      yaml:
+        specifier: 'catalog:'
+        version: 2.9.0
+    devDependencies:
       '@klyro/catalog':
         specifier: workspace:*
         version: link:../../packages/catalog
@@ -271,13 +281,6 @@ importers:
       '@klyro/renderer-compose':
         specifier: workspace:*
         version: link:../../packages/renderer-compose
-      citty:
-        specifier: 'catalog:'
-        version: 0.2.2
-      effect:
-        specifier: 'catalog:'
-        version: 4.0.0-rc.111
-    devDependencies:
       '@types/node':
         specifier: 'catalog:'
         version: 26.2.0

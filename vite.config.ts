@@ -30,7 +30,8 @@ export default defineConfig({
        *   expectation, so the task writes nothing to the tracked tree
        *   (`output: []`).
        * Wired into the build path as a prebuild gate via the root `build`
-       * script ("vp run check-goldens && vp run -r build").
+       * script ("vp run check-goldens && pnpm -r build && node
+       * scripts/pack-smoke.ts").
        */
       "check-goldens": {
         command: "vp test packages/renderer-compose/tests/goldens.test.ts",
@@ -47,6 +48,59 @@ export default defineConfig({
           "packages/renderer-compose/tests/**/*.ts",
           "packages/renderer-compose/tests/goldens/**",
         ],
+        output: [],
+      },
+
+      /**
+       * ADR-0006 release-manifest consistency gate: verifies one shared
+       * release version across workspace packages, that every library's
+       * publishConfig.exports equals publishExportsFromExports(exports)
+       * (so dev-facing src maps and publish-facing dist maps cannot drift),
+       * and that pack entry derivation still resolves for every package.
+       */
+      "check-pack-manifests": {
+        command: "node scripts/check-pack-manifests.ts",
+        cache: true,
+        input: [
+          { auto: false },
+          "scripts/check-pack-manifests.ts",
+          "scripts/pack-entries.ts",
+          "apps/*/package.json",
+          "packages/*/package.json",
+        ],
+        output: [],
+      },
+
+      /**
+       * Packed-artifact smoke test (packs tarballs and clean-installs them
+       * into a throwaway consumer project). Runs AFTER the recursive build
+       * on the root build path so every full build proves the shipped bytes
+       * work end-to-end (PRD "Package-build tests").
+       *
+       * Must always execute against fully built artifacts, so the root
+       * `build` script invokes `node scripts/pack-smoke.ts` DIRECTLY: as a
+       * Vite+ task it would either replay stale PASS output (vite-plus
+       * 0.2.9 rejects a per-task `cache: false`, and this task's empty
+       * fingerprint caches trivially) or, when inlined into the build
+       * chain's task graph, start before the recursive builds finish.
+       * Standalone runs should use `vp run --no-cache pack-smoke`.
+       */
+      "pack-smoke": {
+        command: "node scripts/pack-smoke.ts",
+        input: [{ auto: false }],
+        output: [],
+      },
+
+      /**
+       * Release-precondition guard (worktree state is not a build input).
+       * Used by the publishing procedure, not the ordinary build path.
+       * Invoke as `vp run --no-cache check-clean-worktree` so the guard
+       * executes instead of replaying stale output (vite-plus 0.2.9 has no
+       * per-task cache opt-out; see pack-smoke above for details).
+       */
+      "check-clean-worktree": {
+        command: "node scripts/check-clean-worktree.ts",
+        input: [{ auto: false }],
         output: [],
       },
     },

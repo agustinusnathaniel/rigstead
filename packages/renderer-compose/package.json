@@ -2,7 +2,11 @@
   "name": "@klyro/renderer-compose",
   "version": "0.1.0-alpha.0",
   "private": true,
+  "files": [
+    "dist"
+  ],
   "type": "module",
+  "sideEffects": false,
   "exports": {
     "./package.json": "./package.json",
     "./model/compose-model": "./src/model/compose-model.ts",
@@ -10,6 +14,32 @@
     "./plan/create-deployment-plan": "./src/plan/create-deployment-plan.ts",
     "./render/render-artifacts": "./src/render/render-artifacts.ts",
     "./validation/compose-structure": "./src/validation/compose-structure.ts"
+  },
+  "publishConfig": {
+    "exports": {
+      "./package.json": "./package.json",
+      "./model/compose-model": {
+        "types": "./dist/model/compose-model.d.ts",
+        "default": "./dist/model/compose-model.js"
+      },
+      "./model/profile": {
+        "types": "./dist/model/profile.d.ts",
+        "default": "./dist/model/profile.js"
+      },
+      "./plan/create-deployment-plan": {
+        "types": "./dist/plan/create-deployment-plan.d.ts",
+        "default": "./dist/plan/create-deployment-plan.js"
+      },
+      "./render/render-artifacts": {
+        "types": "./dist/render/render-artifacts.d.ts",
+        "default": "./dist/render/render-artifacts.js"
+      },
+      "./validation/compose-structure": {
+        "types": "./dist/validation/compose-structure.d.ts",
+        "default": "./dist/validation/compose-structure.js"
+      }
+    },
+    "access": "public"
   },
   "scripts": {
     "build": "vp pack",
@@ -25,5 +55,8 @@
     "@types/node": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:"
+  },
+  "engines": {
+    "node": ">=24.16.x"
   }
 }

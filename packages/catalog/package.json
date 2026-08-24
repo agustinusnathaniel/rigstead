@@ -2,7 +2,11 @@
   "name": "@klyro/catalog",
   "version": "0.1.0-alpha.0",
   "private": true,
+  "files": [
+    "dist"
+  ],
   "type": "module",
+  "sideEffects": false,
   "exports": {
     "./package.json": "./package.json",
     "./catalog": "./src/catalog.ts",
@@ -13,6 +17,44 @@
     "./providers/openrouter": "./src/providers/openrouter.ts",
     "./providers/telegram": "./src/providers/telegram.ts",
     "./providers/hermes-webui": "./src/providers/hermes-webui.ts"
+  },
+  "publishConfig": {
+    "exports": {
+      "./package.json": "./package.json",
+      "./catalog": {
+        "types": "./dist/catalog.d.ts",
+        "default": "./dist/catalog.js"
+      },
+      "./catalog-entry": {
+        "types": "./dist/catalog-entry.d.ts",
+        "default": "./dist/catalog-entry.js"
+      },
+      "./deployment-profile": {
+        "types": "./dist/deployment-profile.d.ts",
+        "default": "./dist/deployment-profile.js"
+      },
+      "./providers/hermes": {
+        "types": "./dist/providers/hermes.d.ts",
+        "default": "./dist/providers/hermes.js"
+      },
+      "./providers/mnemosyne": {
+        "types": "./dist/providers/mnemosyne.d.ts",
+        "default": "./dist/providers/mnemosyne.js"
+      },
+      "./providers/openrouter": {
+        "types": "./dist/providers/openrouter.d.ts",
+        "default": "./dist/providers/openrouter.js"
+      },
+      "./providers/telegram": {
+        "types": "./dist/providers/telegram.d.ts",
+        "default": "./dist/providers/telegram.js"
+      },
+      "./providers/hermes-webui": {
+        "types": "./dist/providers/hermes-webui.d.ts",
+        "default": "./dist/providers/hermes-webui.js"
+      }
+    },
+    "access": "public"
   },
   "scripts": {
     "build": "vp pack",
@@ -27,5 +69,8 @@
     "@types/node": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:"
+  },
+  "engines": {
+    "node": ">=24.16.x"
   }
 }
