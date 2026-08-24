@@ -107,6 +107,28 @@ describe("renderArtifacts — secret discipline", () => {
     }
   });
 
+  it("rejects a secret environment reference that carries a literal value", () => {
+    const plan = planOf(resolveFixture(fullStackStack));
+    const secret = plan.environmentReferences.find(
+      (reference) => reference.name === "OPENROUTER_API_KEY",
+    );
+    expect(secret).toBeDefined();
+    if (secret === undefined) return;
+    const result = renderArtifacts({
+      ...plan,
+      environmentReferences: [
+        {
+          name: secret.name,
+          secret: true,
+          value: "LIVE-SECRET",
+          consumedBy: "hermes",
+        },
+      ],
+    });
+    expect(result._tag).toBe("Failure");
+    if (result._tag === "Failure") expect(result.failure.code).toBe("KL-RND-002");
+  });
+
   it(".env.example carries placeholder names plus documentation only", () => {
     const envExample = artifactsOf("full").find((file) => file.path === ".env.example");
     expect(envExample).toBeDefined();

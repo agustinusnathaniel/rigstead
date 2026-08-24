@@ -157,6 +157,51 @@ describe("klyro create — flag flow vs interactive flow parity", () => {
     expect(flagBytes.toString("utf8")).toContain("environment: OPENROUTER_API_KEY");
   });
 
+  it("normalizes explicit model text identically across flags and prompts", async () => {
+    const flagDir = await workDir("klyro-create-model-flags-");
+    const flagRun = await runCli([
+      "create",
+      flagDir,
+      "--name",
+      PARITY_SELECTIONS.name,
+      "--runtime",
+      PARITY_SELECTIONS.runtime,
+      "--model-provider",
+      PARITY_SELECTIONS.model.provider,
+      "--model",
+      ` ${PARITY_SELECTIONS.model.model} `,
+      "--credential-env",
+      ` ${PARITY_SELECTIONS.model.credentialEnvironment} `,
+    ]);
+    expect(flagRun.code).toBe(0);
+
+    const wizardDir = await workDir("klyro-create-model-wizard-");
+    const ui = captureUi();
+    const { io } = scriptedIo({
+      name: PARITY_SELECTIONS.name,
+      runtime: PARITY_SELECTIONS.runtime,
+      memory: null,
+      interfaces: [],
+      modelProvider: PARITY_SELECTIONS.model.provider,
+      model: PARITY_SELECTIONS.model.model,
+      credentialEnv: PARITY_SELECTIONS.model.credentialEnvironment,
+    });
+    expect(
+      await executeCreate(
+        { dir: wizardDir, flags: {}, yes: false, forceInteractive: true },
+        ui,
+        io,
+      ),
+    ).toBe(0);
+
+    expect(
+      Buffer.compare(
+        await readFile(nodePath.join(flagDir, "klyro.yaml")),
+        await readFile(nodePath.join(wizardDir, "klyro.yaml")),
+      ),
+    ).toBe(0);
+  });
+
   it("writes specs that pass the shared validate command (same decoder)", async () => {
     const dir = await workDir("klyro-create-roundtrip-");
     const created = await runCli([
@@ -292,6 +337,31 @@ describe("klyro create — cancellation and overwrite confirmation", () => {
     expect(exitCode).toBe(0);
     expect(ui.errLines).toContain('Aborted. "' + existingPath + '" was left untouched.');
     expect(await readFile(existingPath, "utf8")).toBe("apiVersion: keep-me\n");
+  });
+
+  it("confirms when a non-spec generated artifact conflicts", async () => {
+    const dir = await workDir("klyro-create-artifact-conflict-");
+    const composePath = nodePath.join(dir, "compose.yaml");
+    await writeFile(composePath, "# user-owned\n", "utf8");
+
+    const ui = captureUi();
+    const { io, prompts } = scriptedIo({
+      name: PARITY_SELECTIONS.name,
+      runtime: PARITY_SELECTIONS.runtime,
+      memory: null,
+      interfaces: [],
+      modelProvider: null,
+      confirmOverwrite: true,
+    });
+    const exitCode = await executeCreate(
+      { dir, flags: {}, yes: false, forceInteractive: true },
+      ui,
+      io,
+    );
+
+    expect(exitCode).toBe(0);
+    expect(prompts.some((message) => message.includes('"compose.yaml"'))).toBe(true);
+    expect(await readFile(composePath, "utf8")).toContain("klyro-managed-v1");
   });
 
   it("refuses a CONFLICTING spec in non-interactive mode unless --yes is passed", async () => {

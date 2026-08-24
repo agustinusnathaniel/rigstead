@@ -96,6 +96,11 @@ describe("writeArtifacts — atomic creation", () => {
 });
 
 describe("writeArtifacts — overwrite policy", () => {
+  it("requires the exact managed marker prefix, not a token mention", () => {
+    expect(isManagedContent("# user note: klyro-managed-v1 is not generated\n")).toBe(false);
+    expect(isManagedContent(`${managedFileHeader("#")}\n`)).toBe(true);
+  });
+
   it("refuses to overwrite an existing file under the default policy", async () => {
     const root = await makeTempRoot();
     await writeFile(nodePath.join(root, "README.md"), "user content", "utf8");

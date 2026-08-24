@@ -142,6 +142,19 @@ function composeModelFor(plan: DeploymentPlan): Result.Result<ComposeDocumentMod
           "service that cannot start.",
       });
     }
+    const secretWithLiteral = plan.environmentReferences.find(
+      (reference) => reference.secret && reference.value !== undefined,
+    );
+    if (secretWithLiteral !== undefined) {
+      return Result.fail({
+        _tag: "RenderError",
+        code: "KL-RND-002",
+        subject: secretWithLiteral.name,
+        message:
+          `Secret environment reference "${secretWithLiteral.name}" carries a literal value; ` +
+          "refusing to emit secret material into Compose.",
+      });
+    }
     services.push({
       name: service.name,
       image: service.image,
@@ -151,7 +164,9 @@ function composeModelFor(plan: DeploymentPlan): Result.Result<ComposeDocumentMod
         .filter((reference) => reference.consumedBy === service.name)
         .map((reference) => ({
           name: reference.name,
-          reference: reference.value ?? `\${${reference.name}}`,
+          reference: reference.secret
+            ? `\${${reference.name}}`
+            : (reference.value ?? `\${${reference.name}}`),
         })),
       ports: plan.ports
         .filter((port) => port.service === service.name)

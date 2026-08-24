@@ -15,20 +15,19 @@
  *   explicit `--yes`; the confirmation states that every conflicting output
  *   artifact is covered by that policy.
  */
-import { Effect } from "effect";
 import { defineCommand } from "citty";
 import { exitCodeFor } from "@klyro/platform-node/app/errors";
 import {
+  inspectComposeGenerationFromSpecWorkflow,
   runComposeGenerationFromSpecWorkflow,
   type GeneratedProject,
 } from "@klyro/platform-node/app/shell";
-import { FileSystem } from "@klyro/platform-node/filesystem/service";
-import { PlanInspectionError } from "@klyro/platform-node/filesystem/errors";
 import { cliCatalog, curatedComposeProfile } from "#app/context.ts";
 import { runAppEffect } from "#app/run.ts";
 import { UsageError } from "#app/usage.ts";
 import { nodeUi, type Ui } from "#app/ui.ts";
 import { clackIo, CANCELLED, type WizardIo } from "#prompts/io.ts";
+import { renderPlanHuman } from "#presenters/manifest.ts";
 import {
   buildStackSpec,
   collectSelectionsInteractively,
@@ -109,21 +108,42 @@ export async function executeCreate(
   }
   const spec = decoded.success;
 
-  // ---- 3. overwrite confirmation (before ANY pipeline work) -----------
-  const inspected = await runAppEffect(inspectSpecPath(specPath));
+  // ---- 3. complete read-only preflight + overwrite confirmation --------
+  // Inspect the complete artifact set, not only klyro.yaml: an existing
+  // compose.yaml or generated config is equally destructive if replaced.
+  const inspected = await runAppEffect(
+    inspectComposeGenerationFromSpecWorkflow(cliCatalog, curatedComposeProfile(), spec, targetDir),
+  );
   if (inspected._tag === "Failed") {
     ui.err(formatDiagnostic(inspected.error));
     return exitCodeFor(inspected.error);
   }
-  const exists = inspected.value;
+  if (interactive) {
+    ui.out(
+      renderPlanHuman({
+        stackName: inspected.value.stack.stackName,
+        plan: inspected.value.plan,
+        stack: inspected.value.stack,
+        outDir: targetDir,
+        artifacts: inspected.value.manifest,
+      }),
+    );
+  }
+  const conflicts = inspected.value.manifest
+    .filter((artifact) => artifact.action === "overwrite")
+    .map((artifact) => artifact.path);
   let policy: "refuse" | "force" = "refuse";
-  if (exists) {
+  if (conflicts.length > 0) {
+    const conflictSummary =
+      conflicts.length === 1 && conflicts[0] === SPEC_FILE_NAME
+        ? `"${specPath}"`
+        : conflicts.map((path) => `"${path}"`).join(", ");
     if (options.yes) {
       policy = "force";
     } else if (interactive) {
       const answer = await io.confirm({
         message:
-          `"${specPath}" already exists. Replace it and any other conflicting ` +
+          `${conflictSummary} already exists. Replace it and any other conflicting ` +
           "generated project files?",
         initialValue: false,
       });
@@ -132,7 +152,11 @@ export async function executeCreate(
         return EXIT_CANCELLED;
       }
       if (!answer) {
-        ui.err(`Aborted. "${specPath}" was left untouched.`);
+        if (conflicts.length === 1 && conflicts[0] === SPEC_FILE_NAME) {
+          ui.err(`Aborted. "${specPath}" was left untouched.`);
+        } else {
+          ui.err(`Aborted. Conflicting output files were left untouched: ${conflictSummary}.`);
+        }
         return 0;
       }
       policy = "force";
@@ -160,23 +184,6 @@ export async function executeCreate(
   ui.out(`Next: review the plan with \`klyro plan ${specPath}\`.`);
   return 0;
 }
-
-/**
- * Read-only existence check for the target spec. Raw op failures are
- * normalized to {@link PlanInspectionError} at this seam (exit-code totality).
- */
-const inspectSpecPath = (
-  specPath: string,
-): Effect.Effect<boolean, PlanInspectionError, FileSystem> =>
-  Effect.gen(function* () {
-    const fs = yield* FileSystem;
-    const kind = yield* fs.pathKind(specPath);
-    return kind !== "missing";
-  }).pipe(
-    Effect.catchTag("FileSystemOpError", (error) =>
-      Effect.fail(new PlanInspectionError({ path: error.path, cause: error.cause })),
-    ),
-  );
 
 function basenameOf(directory: string): string {
   const trimmed = directory.replace(/\/+$/, "");

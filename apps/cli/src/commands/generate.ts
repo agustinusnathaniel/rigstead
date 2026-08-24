@@ -16,7 +16,7 @@ import { cliCatalog, curatedComposeProfile } from "#app/context.ts";
 import { runAppEffect } from "#app/run.ts";
 import { resolveConfigPath } from "#app/usage.ts";
 import { nodeUi, type Ui } from "#app/ui.ts";
-import { formatDiagnostic } from "#presenters/diagnostics.ts";
+import { formatDiagnostic, toDiagnosticRecord } from "#presenters/diagnostics.ts";
 import { renderGenerateHuman, renderGenerateJson } from "#presenters/manifest.ts";
 
 export interface GenerateOptions {
@@ -35,12 +35,23 @@ export async function executeGenerate(options: GenerateOptions, ui: Ui = nodeUi)
   );
 
   if (outcome._tag === "Failed") {
-    ui.err(formatDiagnostic(outcome.error));
-    if (outcome.error._tag === "OverwriteConflictError") {
+    if (options.json) {
+      ui.err(
+        JSON.stringify(
+          { generated: false, diagnostics: [toDiagnosticRecord(outcome.error)] },
+          null,
+          2,
+        ),
+      );
+    } else {
+      ui.err(formatDiagnostic(outcome.error));
+    }
+    if (!options.json && outcome.error._tag === "OverwriteConflictError") {
       // Actionable guidance for the most common refusal (US-06).
       ui.err(
-        "hint: re-run with --overwrite-owned to replace previously generated files, " +
-          "or --force to replace every conflicting file.",
+        options.policy === "refuse"
+          ? "hint: re-run with --overwrite-owned to replace managed files, or --force to replace every conflicting file."
+          : "hint: the conflicting file is foreign-owned; re-run with --force to replace it.",
       );
     }
     return exitCodeFor(outcome.error);

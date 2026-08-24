@@ -13,6 +13,14 @@ import type { PlannedArtifactManifestEntry } from "@klyro/platform-node/filesyst
 
 const ACTION_COLUMN_WIDTH = 10;
 
+function formatArtifactAction(artifact: PlannedArtifactManifestEntry): string {
+  if (artifact.action !== "overwrite") {
+    return `${artifact.action.padEnd(ACTION_COLUMN_WIDTH)}${artifact.path}`;
+  }
+  const policyHint = artifact.owned ? "managed; --overwrite-owned" : "foreign; --force";
+  return `${artifact.action.padEnd(ACTION_COLUMN_WIDTH)}${artifact.path} [${policyHint}]`;
+}
+
 /** Data shared by both presenters (human + JSON). */
 export interface PlanSummaryData {
   readonly stackName: string;
@@ -75,7 +83,7 @@ export function renderPlanHuman(data: PlanSummaryData): string {
 
   lines.push(`artifacts (${data.artifacts.length}):`);
   for (const artifact of data.artifacts) {
-    lines.push(`  ${artifact.action.padEnd(ACTION_COLUMN_WIDTH)}${artifact.path}`);
+    lines.push(`  ${formatArtifactAction(artifact)}`);
   }
 
   const changed = data.artifacts.filter((artifact) => artifact.diff.length > 0);

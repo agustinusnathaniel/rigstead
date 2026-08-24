@@ -78,6 +78,15 @@ export function defaultModelFor(providerId: string): ModelSelectionInput {
   };
 }
 
+/** Normalize free-form model fields identically for flags and prompt answers. */
+function normalizeModelSelection(input: ModelSelectionInput): ModelSelectionInput {
+  return {
+    provider: input.provider.trim().toLowerCase(),
+    model: input.model.trim(),
+    credentialEnvironment: input.credentialEnvironment.trim(),
+  };
+}
+
 /** Memory/model-provider flag vocabulary meaning "skip / built-in". */
 export const SKIP_FLAGS: ReadonlyArray<string> = ["builtin", "built-in", "none"];
 
@@ -200,11 +209,11 @@ export function selectionsFromFlags(flags: CreateFlagValues): PartialSelections 
   const providerRaw = flags.modelProvider?.trim().toLowerCase();
   if (providerRaw !== undefined && providerRaw.length > 0 && !SKIP_FLAGS.includes(providerRaw)) {
     const defaults = defaultModelFor(providerRaw);
-    model = {
+    model = normalizeModelSelection({
       provider: providerRaw,
       model: flags.model ?? defaults.model,
       credentialEnvironment: flags.credentialEnv ?? defaults.credentialEnvironment,
-    };
+    });
   }
 
   return {
@@ -336,11 +345,11 @@ export async function collectSelectionsInteractively(
             : "Use UPPER_SNAKE_CASE (e.g. OPENROUTER_API_KEY).",
       });
       if (envAnswer === CANCELLED) return CANCELLED;
-      model = {
+      model = normalizeModelSelection({
         provider: answer,
-        model: modelAnswer.trim(),
-        credentialEnvironment: envAnswer.trim(),
-      };
+        model: modelAnswer,
+        credentialEnvironment: envAnswer,
+      });
     }
   }
 

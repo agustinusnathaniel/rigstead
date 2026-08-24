@@ -41,13 +41,46 @@ export interface PlannedArtifactManifestEntry extends InspectedArtifact {
  */
 export type PlanManifestError = UnsafeOutputPathError | PlanInspectionError;
 
-const withDiff = (entry: InspectedArtifact): PlannedArtifactManifestEntry => ({
-  ...entry,
-  diff:
-    entry.action === "overwrite" && entry.currentContent !== null
-      ? unifiedDiff(entry.path, entry.currentContent, entry.content)
-      : "",
-});
+const escapeRegExp = (value: string): string => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/** Replace values in simple `NAME=value` and `NAME: value` assignments. */
+const redactSecretAssignments = (content: string, secretNames: ReadonlySet<string>): string => {
+  let redacted = content;
+  for (const name of secretNames) {
+    const assignment = new RegExp(
+      `(^|\\n)([ \\t-]*${escapeRegExp(name)}[ \\t]*(?::|=)[ \\t]*)[^\\r\\n]*`,
+      "g",
+    );
+    redacted = redacted.replace(
+      assignment,
+      (_match, lineStart: string, prefix: string) => `${lineStart}${prefix}[REDACTED]`,
+    );
+  }
+  return redacted;
+};
+
+const withDiff = (
+  entry: InspectedArtifact,
+  secretNames: ReadonlySet<string>,
+): PlannedArtifactManifestEntry => {
+  const currentContent =
+    entry.currentContent === null
+      ? null
+      : redactSecretAssignments(entry.currentContent, secretNames);
+  return {
+    ...entry,
+    currentContent,
+    diff:
+      entry.action === "overwrite" && currentContent !== null
+        ? unifiedDiff(entry.path, currentContent, entry.content)
+        : "",
+  };
+};
+
+export interface PlanManifestOptions {
+  /** Secret environment names whose current on-disk values must be hidden. */
+  readonly secretNames?: ReadonlyArray<string>;
+}
 
 /**
  * Inspect every destination under `root` WITHOUT writing and describe what
@@ -56,8 +89,12 @@ const withDiff = (entry: InspectedArtifact): PlannedArtifactManifestEntry => ({
 export const planArtifactManifest = (
   root: string,
   artifacts: Array<TextArtifact>,
+  options: PlanManifestOptions = {},
 ): Effect.Effect<Array<PlannedArtifactManifestEntry>, PlanManifestError, FileSystem> =>
-  Effect.map(inspectArtifacts(root, artifacts), (inspections) => inspections.map(withDiff)).pipe(
+  Effect.map(inspectArtifacts(root, artifacts), (inspections) => {
+    const secretNames = new Set(options.secretNames ?? []);
+    return inspections.map((entry) => withDiff(entry, secretNames));
+  }).pipe(
     // SEAM NORMALIZATION: inspection is read-only; its raw op failures become
     // the typed read-side failure before they can reach the CLI.
     Effect.catchTag("FileSystemOpError", (error: FileSystemOpError) =>
@@ -72,5 +109,6 @@ export const planArtifactManifest = (
 export const planManifestForArtifactSet = (
   root: string,
   artifactSet: ArtifactSet,
+  options: PlanManifestOptions = {},
 ): Effect.Effect<Array<PlannedArtifactManifestEntry>, PlanManifestError, FileSystem> =>
-  planArtifactManifest(root, artifactSetToTextArtifacts(artifactSet.artifacts));
+  planArtifactManifest(root, artifactSetToTextArtifacts(artifactSet.artifacts), options);

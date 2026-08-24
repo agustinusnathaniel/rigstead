@@ -459,6 +459,44 @@ describe("resolveStack — transitive dependency expansion", () => {
       sourceBindingId: "webui-requiring-dependency",
     });
   });
+
+  it("materializes contributions from discovered provider bindings", () => {
+    const dependentService = serviceDescriptor("dependent-service", ["dependent-capability"]);
+    const rootBinding = makeBinding({
+      id: "webui-with-dependent-service",
+      provider: "hermes-webui",
+      kind: "native",
+      targetCapability: "agent-runtime",
+      contributes: { dependencies: ["dependent-service"] },
+    });
+    const dependentBinding = makeBinding({
+      id: "dependent-service-binding",
+      provider: "dependent-service",
+      kind: "native",
+      targetCapability: "agent-runtime",
+      contributes: {
+        configuration: { dependent: { enabled: true } },
+        environmentRequirements: [{ name: "DEPENDENT_SECRET", secret: true }],
+        warnings: ["dependent service warning"],
+      },
+    });
+
+    const result = resolveStack(
+      diamondStack,
+      [...catalog, dependentService],
+      [rootBinding, dependentBinding],
+    );
+    if (result._tag !== "Success") throw new Error("expected success");
+    expect(result.success.transitiveDependencies).toEqual(["dependent-service"]);
+    expect(result.success.chosenBindings.map((binding) => binding.bindingId)).toContain(
+      "dependent-service-binding",
+    );
+    expect(result.success.normalizedConfiguration["dependent-service"]).toEqual({
+      dependent: { enabled: true },
+    });
+    expect(result.success.requiredSecrets).toEqual([{ environment: "DEPENDENT_SECRET" }]);
+    expect(result.success.warnings).toEqual(["dependent service warning"]);
+  });
 });
 
 describe("resolveStack — unresolved binding conflicts", () => {
@@ -623,6 +661,34 @@ describe("resolveStack — normalized configuration and warnings", () => {
       image: "ghcr.io/klyro/mnemosyne:v0.1.0",
       internalPort: 9999,
       storageEngine: "sqlite",
+    });
+  });
+
+  it("deep-merges nested configuration contributions", () => {
+    const nestedBindings = [
+      makeBinding({
+        id: "mnemosyne-nested-first",
+        provider: "mnemosyne",
+        kind: "native",
+        targetCapability: "hermes-memory-provider",
+        contributes: { configuration: { nested: { first: true } } },
+      }),
+      makeBinding({
+        id: "mnemosyne-nested-second",
+        provider: "mnemosyne",
+        kind: "native",
+        targetCapability: "persistent-memory",
+        contributes: { configuration: { nested: { second: true } } },
+      }),
+    ];
+    const result = resolveStack(supportedStack, catalog, [
+      ...nestedBindings,
+      telegramBinding,
+      webuiBinding,
+    ]);
+    if (result._tag !== "Success") throw new Error("expected success");
+    expect(result.success.normalizedConfiguration.mnemosyne).toEqual({
+      nested: { first: true, second: true },
     });
   });
 

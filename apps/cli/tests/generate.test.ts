@@ -151,6 +151,23 @@ describe("klyro generate — overwrite policy (US-06)", () => {
     await expect(stat(nodePath.join(outDir, "compose.yaml"))).rejects.toThrow();
   });
 
+  it("emits machine-readable diagnostics for JSON failures", async () => {
+    const { root, specPath } = await scenario();
+    const outDir = nodePath.join(root, "project");
+    await mkdir(outDir, { recursive: true });
+    await writeFile(nodePath.join(outDir, "README.md"), "# mine\n", "utf8");
+
+    const run = await runCli(["generate", specPath, "--out", outDir, "--json"]);
+    expect(run.code).toBe(4);
+    expect(run.stdout).toBe("");
+    const document = JSON.parse(run.stderr) as {
+      generated: boolean;
+      diagnostics: Array<{ code: string; path?: string }>;
+    };
+    expect(document.generated).toBe(false);
+    expect(document.diagnostics[0]).toMatchObject({ code: "KL-FS-002", path: "README.md" });
+  });
+
   it("preserves unexpected user files that Klyro does not plan to write", async () => {
     const { root, specPath } = await scenario();
     const outDir = nodePath.join(root, "project");
@@ -185,7 +202,9 @@ describe("klyro generate — overwrite policy (US-06)", () => {
     const foreignRun = await runCli(["generate", specPath, "--out", outDir, "--overwrite-owned"]);
     expect(foreignRun.code).toBe(4);
     expect(foreignRun.stderr).toContain("KL-FS-002");
-    expect(foreignRun.stderr).toContain("hint: re-run with --overwrite-owned");
+    expect(foreignRun.stderr).toContain(
+      "hint: the conflicting file is foreign-owned; re-run with --force",
+    );
 
     // --force replaces anything.
     const forced = await runCli(["generate", specPath, "--out", outDir, "--force"]);

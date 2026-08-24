@@ -3,7 +3,7 @@
 **Working name:** Klyro  
 **Document status:** Source-of-truth planning draft  
 **Target milestone:** v0.1  
-**Implementation status:** Not started  
+**Implementation status:** v0.1 implementation and release hardening in progress
 **Primary language:** TypeScript  
 **Repository model:** pnpm workspace monorepo  
 **Unified toolchain:** Vite+  
@@ -1070,7 +1070,7 @@ apps/cli
 
 packages/catalog ───────────> packages/core
 packages/renderer-compose ──> packages/core
-packages/platform-node ─────> packages/core
+packages/platform-node ─────> packages/core + packages/renderer-compose
 
 future apps/web
   ├── packages/core

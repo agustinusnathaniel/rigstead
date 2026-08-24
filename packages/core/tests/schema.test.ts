@@ -252,6 +252,10 @@ describe("DeploymentPlan", () => {
     const badPath = structuredClone(base);
     (badPath.artifactIntents[0] as { path: string }).path = "../escape/compose.yaml";
     expect(decodeUnknownResult(DeploymentPlan)(badPath)._tag).toBe("Failure");
+
+    const secretWithLiteral = structuredClone(base);
+    (secretWithLiteral.environmentReferences[0] as { value?: string }).value = "LIVE-SECRET";
+    expect(decodeUnknownResult(DeploymentPlan)(secretWithLiteral)._tag).toBe("Failure");
   });
 });
 

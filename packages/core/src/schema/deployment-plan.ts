@@ -37,7 +37,7 @@ export const ConfigurationDocument = Schema.Struct({
 });
 
 /** Reference to an environment variable consumed by the deployed stack. */
-export const EnvironmentReference = Schema.Struct({
+const EnvironmentReferenceBase = Schema.Struct({
   name: EnvironmentVariableName,
   secret: Schema.Boolean,
   /** Fixed non-secret value supplied by the deployment profile, when present. */
@@ -45,6 +45,13 @@ export const EnvironmentReference = Schema.Struct({
   /** Logical service that consumes the variable, when attributable. */
   consumedBy: Schema.optional(Schema.NonEmptyString),
 });
+
+/** Secret references may never carry a literal value into a plan. */
+export const EnvironmentReference = EnvironmentReferenceBase.pipe(
+  Schema.refine(
+    (value): value is typeof value => value.secret !== true || value.value === undefined,
+  ),
+);
 
 /** A named network. */
 export const NetworkSpec = Schema.Struct({

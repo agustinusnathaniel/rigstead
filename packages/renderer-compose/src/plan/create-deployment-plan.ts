@@ -62,7 +62,9 @@ export type PlanErrorCode =
   | "KL-PLN-004"
   | "KL-PLN-005"
   | "KL-PLN-006"
-  | "KL-PLN-007";
+  | "KL-PLN-007"
+  | "KL-PLN-008"
+  | "KL-PLN-009";
 
 /** A single typed planning failure (PRD representative error: PlanError). */
 export interface PlanError {
@@ -113,6 +115,28 @@ const planContainerPath = (
         value,
         `Mount target "${value}" (${context}) is not a valid absolute container path.`,
       );
+};
+
+/** Validate a host-side Compose source before it reaches generated YAML. */
+const planMountSource = (value: string, context: string): Result.Result<string, PlanError> => {
+  const relative = value.startsWith("./") ? value.slice(2) : value;
+  const unsafe =
+    value.length === 0 ||
+    value.startsWith("/") ||
+    /^[A-Za-z]:[\\/]/.test(value) ||
+    value.includes("\\") ||
+    relative.length === 0 ||
+    relative
+      .split("/")
+      .some((segment) => segment.length === 0 || segment === "." || segment === "..");
+  if (unsafe) {
+    return fail(
+      "KL-PLN-009",
+      value,
+      `Mount source "${value}" (${context}) is not a safe project-relative path or named volume.`,
+    );
+  }
+  return Result.succeed(value);
 };
 
 /* --------------------------- derivation ---------------------------- */
@@ -225,6 +249,10 @@ export function createDeploymentPlan(
   const runtimeAdded = addService(runtimeProvider);
   if (Result.isFailure(runtimeAdded)) return Result.fail(runtimeAdded.failure);
 
+  const runtimeServiceName = services[0]?.name;
+  const ownerOf = (binding: ChosenBinding): string | undefined =>
+    primaryServiceOf(binding) ?? providerServices.get(binding.integration) ?? runtimeServiceName;
+
   for (const binding of stack.chosenBindings) {
     for (const serviceName of binding.contributes?.services ?? []) {
       const provider = bindingProvider(binding);
@@ -310,6 +338,7 @@ export function createDeploymentPlan(
   // a port without inventing a second container.
   const ports: Array<PortMapping> = [];
   const seenPorts = new Set<string>();
+  const seenPublishedPorts = new Map<string, string>();
   for (const service of logicalServices) {
     for (const entry of profilesForService(service.name)) {
       for (const port of (entry.ports ?? []).filter(
@@ -319,7 +348,18 @@ export function createDeploymentPlan(
         const protocol = port.protocol ?? ("tcp" as const);
         const identity = `${service.name}\u0000${port.host}\u0000${port.container}\u0000${protocol}`;
         if (seenPorts.has(identity)) continue;
+        const publishedIdentity = `${port.host}\u0000${protocol}`;
+        const existingService = seenPublishedPorts.get(publishedIdentity);
+        if (existingService !== undefined) {
+          return fail(
+            "KL-PLN-008",
+            service.name,
+            `Host port ${port.host}/${protocol} is already published by service ` +
+              `"${existingService}"; Docker cannot bind it twice.`,
+          );
+        }
         seenPorts.add(identity);
+        seenPublishedPorts.set(publishedIdentity, service.name);
         ports.push({
           service: service.name,
           host: port.host,
@@ -345,11 +385,13 @@ export function createDeploymentPlan(
   ): Result.Result<void, PlanError> => {
     const identity = `${owner}\u0000${source}\u0000${target}`;
     if (seenMounts.has(identity)) return Result.succeed(undefined);
+    const mountSource = planMountSource(source, context);
+    if (Result.isFailure(mountSource)) return Result.fail(mountSource.failure);
     const mountPoint = planContainerPath(target, context);
     if (Result.isFailure(mountPoint)) return Result.fail(mountPoint.failure);
     seenMounts.add(identity);
     volumes.push({
-      name: source,
+      name: mountSource.success,
       mountPoint: mountPoint.success,
       service: owner,
       ...(readOnly === undefined ? {} : { readOnly }),
@@ -373,6 +415,16 @@ export function createDeploymentPlan(
         content,
         Object.fromEntries(Object.entries(record).filter(([key]) => key !== "image")),
       );
+    }
+    // A binding may contribute configuration without materializing its own
+    // service. Attach that config to the runtime service rather than silently
+    // dropping it from the generated document.
+    for (const binding of stack.chosenBindings) {
+      if (providerServices.has(binding.integration)) continue;
+      if (ownerOf(binding) !== serviceName) continue;
+      const record = stack.normalizedConfiguration[binding.integration];
+      if (!isRecord(record)) continue;
+      content = mergeConfiguration(content, record);
     }
     if (serviceName === logicalServices[0]?.name && stack.model !== undefined) {
       content = mergeConfiguration(content, {
@@ -440,9 +492,6 @@ export function createDeploymentPlan(
       });
     }
   }
-
-  const ownerOf = (binding: ChosenBinding): string | undefined =>
-    primaryServiceOf(binding) ?? providerServices.get(binding.integration);
 
   for (const binding of stack.chosenBindings) {
     const mounts = binding.contributes?.mounts ?? [];

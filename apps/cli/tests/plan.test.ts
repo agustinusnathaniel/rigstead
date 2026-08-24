@@ -177,5 +177,31 @@ describe("klyro plan — existing project states", () => {
     expect(readme?.owned).toBe(false);
     // Generated READMEs carry the managed marker in Markdown-comment form.
     expect(readme?.diff).toContain("-# mine\n+<!-- klyro-managed-v1:");
+
+    const human = await runCli(["plan", specPath, "--out", outDir]);
+    expect(human.code).toBe(0);
+    expect(human.stdout).toContain("overwrite README.md [foreign; --force]");
+  });
+
+  it("redacts secret values from planned diffs", async () => {
+    const { root, specPath } = await scenario();
+    const outDir = nodePath.join(root, "project");
+    expect((await runCli(["generate", specPath, "--out", outDir, "--force"])).code).toBe(0);
+
+    const composePath = nodePath.join(outDir, "compose.yaml");
+    const compose = await readFile(composePath, "utf8");
+    await writeFile(
+      composePath,
+      compose.replace(
+        "OPENROUTER_API_KEY: ${OPENROUTER_API_KEY}",
+        "OPENROUTER_API_KEY: live-secret",
+      ),
+      "utf8",
+    );
+
+    const run = await runCli(["plan", specPath, "--out", outDir]);
+    expect(run.code).toBe(0);
+    expect(run.stdout).not.toContain("live-secret");
+    expect(run.stdout).toContain("OPENROUTER_API_KEY: [REDACTED]");
   });
 });

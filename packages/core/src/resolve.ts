@@ -455,6 +455,64 @@ const expandTransitiveDependencies = (
 };
 
 /**
+ * Add the applicable bindings belonging to discovered providers. Dependency
+ * closure previously tracked only provider ids, which meant a discovered
+ * provider's environment, configuration, warnings, and mounts disappeared
+ * before planning. Direct bindings keep their original order; discovered
+ * bindings append in catalog order so output remains deterministic.
+ */
+const materializeTransitiveBindings = (
+  chosenBindings: Array<ChosenBinding>,
+  selected: Array<ProviderDescriptor>,
+  transitiveDependencies: Array<ProviderId>,
+  descriptorsById: ReadonlyMap<string, ProviderDescriptor>,
+  bindings: Array<Binding>,
+): Array<ChosenBinding> => {
+  if (transitiveDependencies.length === 0) return chosenBindings;
+
+  const transitiveSet = new Set(transitiveDependencies);
+  const allDescriptors = [
+    ...selected,
+    ...transitiveDependencies.flatMap((providerId) => {
+      const descriptor = descriptorsById.get(providerId);
+      return descriptor === undefined ? [] : [descriptor];
+    }),
+  ];
+  const providedBy = new Map<Capability, ProviderId>();
+  for (const descriptor of allDescriptors) {
+    for (const capability of descriptor.providesCapabilities) {
+      if (!providedBy.has(capability)) providedBy.set(capability, descriptor.id);
+    }
+  }
+  const expanded = chooseBindings(allDescriptors, providedBy, bindings).chosen;
+  const directBindingIds = new Set(chosenBindings.map((binding) => binding.bindingId));
+  return [
+    ...chosenBindings,
+    ...expanded.filter(
+      (binding) =>
+        transitiveSet.has(binding.integration) && !directBindingIds.has(binding.bindingId),
+    ),
+  ];
+};
+
+/** Deterministic recursive merge for provider configuration fragments. */
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+
+const mergeConfiguration = (
+  base: Record<string, unknown>,
+  contribution: Record<string, unknown>,
+): Record<string, unknown> => {
+  const merged: Record<string, unknown> = { ...base };
+  for (const [key, value] of Object.entries(contribution)) {
+    const existing = merged[key];
+    merged[key] =
+      isRecord(existing) && isRecord(value) ? mergeConfiguration(existing, value) : value;
+  }
+  return merged;
+};
+
+/**
  * Resolve the runtime/memory/interface selections of `spec` against
  * `catalog` and its binding catalog. Every selected memory/interface must
  * resolve to an applicable (or explicitly dangling) binding; otherwise the
@@ -615,22 +673,32 @@ export function resolveStack(
   }
   const transitiveDependencies = transitiveDependenciesResult.success;
 
-  // Normalized configuration: one record per contributing provider, shallow-
-  // merged in chosen-binding order (later keys win within the same provider).
+  // Dependencies are deployment-neutral provider ids, but their applicable
+  // bindings still carry runtime facts that must reach the plan.
+  const resolvedBindings = materializeTransitiveBindings(
+    chosenBindings,
+    selected,
+    transitiveDependencies,
+    byId,
+    catalogBindings,
+  );
+
+  // Normalized configuration: one record per contributing provider, recursively
+  // merged in chosen-binding order (later scalar keys win within the provider).
   // The PRD defines no spec-level override mechanism, so specifications
   // currently contribute nothing here; when the schema gains configuration
   // fields those overrides will layer on top of these defaults.
   const normalizedConfiguration: Record<string, Record<string, unknown>> = {};
   const warnings: Array<string> = [];
   const seenWarnings = new Set<string>();
-  for (const chosen of chosenBindings) {
+  for (const chosen of resolvedBindings) {
     const contribution = chosen.contributes;
     if (contribution?.configuration !== undefined) {
       const existing = normalizedConfiguration[chosen.integration] ?? {};
-      normalizedConfiguration[chosen.integration] = {
-        ...existing,
-        ...contribution.configuration,
-      };
+      normalizedConfiguration[chosen.integration] = mergeConfiguration(
+        existing,
+        contribution.configuration,
+      );
     }
     for (const warning of contribution?.warnings ?? []) {
       if (!seenWarnings.has(warning)) {
@@ -663,7 +731,7 @@ export function resolveStack(
   if (spec.spec.model !== undefined) {
     collectSecret(spec.spec.model.credential.environment);
   }
-  for (const chosen of chosenBindings) {
+  for (const chosen of resolvedBindings) {
     for (const requirement of chosen.contributes?.environmentRequirements ?? []) {
       if (requirement.secret === true) {
         collectSecret(requirement.name);
@@ -675,7 +743,7 @@ export function resolveStack(
     stackName: spec.metadata.name,
     ...(spec.spec.model === undefined ? {} : { model: spec.spec.model }),
     selectedProviders: selected.map((descriptor) => descriptor.id),
-    chosenBindings,
+    chosenBindings: resolvedBindings,
     transitiveDependencies,
     normalizedConfiguration,
     requiredSecrets,

@@ -48,6 +48,10 @@ import {
 } from "#yaml/load-stack-spec.ts";
 import { FileSystem } from "#filesystem/service.ts";
 import {
+  planManifestForArtifactSet,
+  type PlannedArtifactManifestEntry,
+} from "#filesystem/artifact-plan.ts";
+import {
   artifactSetToTextArtifacts,
   writeArtifacts,
   type OverwritePolicy,
@@ -60,6 +64,7 @@ import type {
 } from "#filesystem/errors.ts";
 import {
   ConfigReadError,
+  PlanInspectionError,
   PlanFailedError,
   RenderFailedError,
   ResolutionConflictError,
@@ -245,6 +250,18 @@ export interface GeneratedProject {
   readonly written: Array<WrittenArtifact>;
 }
 
+/** The complete, still-in-memory result before any filesystem mutation. */
+export interface PreparedGeneration {
+  readonly stack: ResolvedStack;
+  readonly plan: DeploymentPlan;
+  readonly artifacts: ArtifactSet;
+}
+
+/** A prepared generation plus the read-only destination inspection. */
+export interface InspectedGeneration extends PreparedGeneration {
+  readonly manifest: ReadonlyArray<PlannedArtifactManifestEntry>;
+}
+
 /** All typed failures the six-stage generation workflow can emit. */
 export type GenerateWorkflowError = LoadSpecError | ResolveError | GenerateStageError;
 
@@ -281,11 +298,57 @@ export const runGenerateWorkflowFromSpec = (
   options: { readonly policy?: OverwritePolicy; readonly sourceText?: string } = {},
 ): Effect.Effect<GeneratedProject, ResolveError | GenerateStageError, FileSystem> =>
   Effect.gen(function* () {
+    const prepared = yield* prepareGenerationFromSpec(pipeline, spec, options.sourceText);
+    const written = yield* pipeline.generate.write(projectRoot, prepared.artifacts, options);
+    return { ...prepared, written };
+  });
+
+/**
+ * Resolve, plan, and render a complete artifact set without inspecting or
+ * mutating the destination. Keeping this preparation seam explicit lets
+ * interactive callers inspect every planned conflict before asking for
+ * overwrite confirmation.
+ */
+export const prepareGenerationFromSpec = (
+  pipeline: StackPipeline & { readonly generate: GenerateStages },
+  spec: StackSpec,
+  sourceText?: string,
+): Effect.Effect<PreparedGeneration, ResolveError | PlanFailedError | RenderFailedError> =>
+  Effect.gen(function* () {
     const stack = yield* pipeline.resolve(spec);
     const plan = yield* pipeline.generate.plan(stack);
-    const artifacts = yield* pipeline.generate.render(plan, spec, options.sourceText);
-    const written = yield* pipeline.generate.write(projectRoot, artifacts, options);
-    return { stack, plan, artifacts, written };
+    const artifacts = yield* pipeline.generate.render(plan, spec, sourceText);
+    return { stack, plan, artifacts };
+  });
+
+/**
+ * Prepare a decoded spec and inspect every generated destination without
+ * writing. This is the confirmation preflight for `create`; the writer still
+ * repeats the inspection immediately before mutation to retain its all-or-
+ * nothing safety guarantee.
+ */
+export const inspectComposeGenerationFromSpecWorkflow = (
+  catalog: StackCatalog,
+  profile: ComposeDeploymentProfile,
+  spec: StackSpec,
+  projectRoot: string,
+): Effect.Effect<
+  InspectedGeneration,
+  ResolveError | PlanFailedError | RenderFailedError | PlanInspectionError | UnsafeOutputPathError,
+  FileSystem
+> =>
+  Effect.gen(function* () {
+    const pipeline: StackPipeline & { readonly generate: GenerateStages } = {
+      ...defaultPipeline(catalog),
+      generate: composeGenerateStages(profile),
+    };
+    const prepared = yield* prepareGenerationFromSpec(pipeline, spec);
+    const manifest = yield* planManifestForArtifactSet(projectRoot, prepared.artifacts, {
+      secretNames: prepared.plan.environmentReferences
+        .filter((reference) => reference.secret)
+        .map((reference) => reference.name),
+    });
+    return { ...prepared, manifest };
   });
 
 /** Convenience entry point: validate-only workflow for `catalog`. */

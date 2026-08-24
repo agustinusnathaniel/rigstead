@@ -16,7 +16,7 @@ import { cliPipeline } from "#app/context.ts";
 import { runAppEffect } from "#app/run.ts";
 import { resolveConfigPath } from "#app/usage.ts";
 import { nodeUi, type Ui } from "#app/ui.ts";
-import { formatDiagnostic } from "#presenters/diagnostics.ts";
+import { formatDiagnostic, toDiagnosticRecord } from "#presenters/diagnostics.ts";
 import { renderPlanHuman, renderPlanJson } from "#presenters/manifest.ts";
 
 export interface PlanOptions {
@@ -35,13 +35,23 @@ export async function executePlan(options: PlanOptions, ui: Ui = nodeUi): Promis
       const stack = yield* pipeline.resolve(document.spec);
       const plan = yield* pipeline.generate.plan(stack);
       const artifacts = yield* pipeline.generate.render(plan, document.spec, document.sourceText);
-      const manifest = yield* planManifestForArtifactSet(outDir, artifacts);
+      const manifest = yield* planManifestForArtifactSet(outDir, artifacts, {
+        secretNames: plan.environmentReferences
+          .filter((reference) => reference.secret)
+          .map((reference) => reference.name),
+      });
       return { stack, plan, manifest };
     }),
   );
 
   if (outcome._tag === "Failed") {
-    ui.err(formatDiagnostic(outcome.error));
+    if (options.json) {
+      ui.err(
+        JSON.stringify({ valid: false, diagnostics: [toDiagnosticRecord(outcome.error)] }, null, 2),
+      );
+    } else {
+      ui.err(formatDiagnostic(outcome.error));
+    }
     return exitCodeFor(outcome.error);
   }
 

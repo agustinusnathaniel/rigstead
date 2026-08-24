@@ -7,7 +7,7 @@ import { describe, expect, it } from "vite-plus/test";
 import { createDeploymentPlan, type PlanError } from "#plan/create-deployment-plan.ts";
 import { fixtureProfile } from "./fixtures.ts";
 import { fullStackStack, minimalRuntimeStack, resolveFixture } from "./fixtures.ts";
-import type { ProviderId } from "@klyro/core/schema/primitives";
+import type { Capability, ProviderId } from "@klyro/core/schema/primitives";
 
 const planOrFail = (stackName: "minimal" | "full") => {
   const resolved =
@@ -191,6 +191,7 @@ describe("createDeploymentPlan — full v0.1 stack", () => {
 
 describe("createDeploymentPlan — fail-loud diagnostics", () => {
   const asProvider = (value: string): ProviderId => value as ProviderId;
+  const asCapability = (value: string): Capability => value as Capability;
 
   const conflictedStack = {
     ...resolveFixture(minimalRuntimeStack),
@@ -281,5 +282,80 @@ describe("createDeploymentPlan — fail-loud diagnostics", () => {
     const result = createDeploymentPlan(resolveFixture(fullStackStack), profile);
     expect(result._tag).toBe("Failure");
     if (result._tag === "Failure") expect(result.failure.code).toBe("KL-PLN-006");
+  });
+
+  it("rejects duplicate published host ports across services (KL-PLN-008)", () => {
+    const resolved = resolveFixture(fullStackStack);
+    const collisionStack = {
+      ...resolved,
+      selectedProviders: [...resolved.selectedProviders, asProvider("second-service")],
+      chosenBindings: [
+        ...resolved.chosenBindings,
+        {
+          integration: asProvider("second-service"),
+          runtime: asProvider("hermes"),
+          targetCapability: asCapability("agent-runtime"),
+          bindingId: "second-service-binding",
+          contributes: { services: ["second-service"] },
+        },
+      ],
+    };
+    const profile = {
+      entries: [
+        ...fixtureProfile.entries,
+        {
+          provider: "second-service",
+          service: "second-service",
+          image: "example/second-service:1",
+          ports: [{ host: 9119, container: 8080 }],
+        },
+      ],
+    };
+    const result = createDeploymentPlan(collisionStack, profile);
+    expect(result._tag).toBe("Failure");
+    if (result._tag === "Failure") expect(result.failure.code).toBe("KL-PLN-008");
+  });
+
+  it("rejects deployment-profile mount sources that escape the project (KL-PLN-009)", () => {
+    const profile = {
+      entries: fixtureProfile.entries.map((entry) =>
+        entry.provider === "hermes"
+          ? {
+              ...entry,
+              mounts: [...(entry.mounts ?? []), { source: "../../outside", target: "/opt/escape" }],
+            }
+          : entry,
+      ),
+    };
+    const result = createDeploymentPlan(resolveFixture(minimalRuntimeStack), profile);
+    expect(result._tag).toBe("Failure");
+    if (result._tag === "Failure") expect(result.failure.code).toBe("KL-PLN-009");
+  });
+
+  it("applies configuration-only bindings to the runtime service", () => {
+    const resolved = resolveFixture(minimalRuntimeStack);
+    const configOnlyProvider = asProvider("config-only");
+    const configOnlyStack = {
+      ...resolved,
+      chosenBindings: [
+        ...resolved.chosenBindings,
+        {
+          integration: configOnlyProvider,
+          runtime: asProvider("hermes"),
+          targetCapability: asCapability("agent-runtime"),
+          bindingId: "config-only-binding",
+          contributes: { configuration: { configOnly: { enabled: true } } },
+        },
+      ],
+      normalizedConfiguration: {
+        ...resolved.normalizedConfiguration,
+        [configOnlyProvider]: { configOnly: { enabled: true } },
+      },
+    };
+    const result = createDeploymentPlan(configOnlyStack, fixtureProfile);
+    expect(result._tag).toBe("Success");
+    if (result._tag === "Success") {
+      expect(result.success.configurationDocuments[0]?.content).toContain("enabled: true");
+    }
   });
 });

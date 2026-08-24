@@ -34,5 +34,5 @@ export function managedFileHeader(commentPrefix: string): string {
 export function isManagedContent(content: string): boolean {
   const firstLineEnd = content.indexOf("\n");
   const firstLine = firstLineEnd === -1 ? content : content.slice(0, firstLineEnd);
-  return firstLine.includes(KLYRO_MANAGED_MARKER);
+  return firstLine.includes(`${KLYRO_MANAGED_MARKER}:`);
 }
