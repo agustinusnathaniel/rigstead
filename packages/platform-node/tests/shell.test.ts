@@ -14,8 +14,8 @@ import { decodeUnknownResult } from "@klyro/core/schema/parse";
 import { Binding as BindingSchema } from "@klyro/core/schema/binding";
 import { ProviderDescriptor as ProviderDescriptorSchema } from "@klyro/core/schema/provider";
 import type { ProviderId } from "@klyro/core/schema/primitives";
-import { FileSystemLayer } from "../src/node/file-system.ts";
-import { runValidateWorkflow } from "../src/app/shell.ts";
+import { FileSystemLayer } from "#node/file-system.ts";
+import { runValidateWorkflow } from "#app/shell.ts";
 import {
   ConfigDecodeError,
   ConfigReadError,
@@ -26,7 +26,7 @@ import {
   OverwriteConflictError,
   FileWriteError,
   exitCodeFor,
-} from "../src/app/errors.ts";
+} from "#app/errors.ts";
 
 /**
  * Local fixtures mirroring the curated v0.1 catalog entries the workflow

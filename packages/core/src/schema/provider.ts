@@ -6,7 +6,7 @@
  * behavior (Architecture Principle 4).
  */
 import { Schema } from "effect";
-import { Capability, ProviderId } from "./primitives.ts";
+import { Capability, ProviderId } from "#schema/primitives.ts";
 
 /** Provider categories remain distinct; no unified behavior-heavy component. */
 export const ProviderKind = Schema.Literals([

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
-import { UNRESOLVED_BINDING_CONFLICT_CODE, resolveStack } from "../src/resolve.ts";
+import { UNRESOLVED_BINDING_CONFLICT_CODE, resolveStack } from "#resolve.ts";
 import {
   catalog,
   makeBinding,

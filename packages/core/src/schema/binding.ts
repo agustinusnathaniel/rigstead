@@ -6,7 +6,7 @@
  * requirements, mounts, warnings, and validation rules.
  */
 import { Schema } from "effect";
-import { Capability, EnvironmentVariableName, ProviderId } from "./primitives.ts";
+import { Capability, EnvironmentVariableName, ProviderId } from "#schema/primitives.ts";
 
 /** Binding mechanism kinds drawn from the PRD's illustrative bindings. */
 export const BindingKind = Schema.Literals(["native", "mcp", "runtime-extension"]);

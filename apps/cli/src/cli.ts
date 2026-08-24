@@ -19,12 +19,12 @@
  */
 import { defineCommand, renderUsage, runCommand } from "citty";
 import type { CommandDef } from "citty";
-import { cliVersion } from "./app/context.ts";
-import { UsageError } from "./app/usage.ts";
-import { createCommand } from "./commands/create.ts";
-import { generateCommand } from "./commands/generate.ts";
-import { planCommand } from "./commands/plan.ts";
-import { validateCommand } from "./commands/validate.ts";
+import { cliVersion } from "#app/context.ts";
+import { UsageError } from "#app/usage.ts";
+import { createCommand } from "#commands/create.ts";
+import { generateCommand } from "#commands/generate.ts";
+import { planCommand } from "#commands/plan.ts";
+import { validateCommand } from "#commands/validate.ts";
 
 /**
  * Dispatch table. Citty itself types subcommand registries as

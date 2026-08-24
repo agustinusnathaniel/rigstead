@@ -8,7 +8,7 @@
 import { describe, expect, it } from "vite-plus/test";
 import { Effect } from "effect";
 import { ConfigReadError } from "@klyro/platform-node/app/errors";
-import { runAppEffect } from "../src/app/run.ts";
+import { runAppEffect } from "#app/run.ts";
 
 describe("runAppEffect — failure-channel containment", () => {
   it("captures a genuine AppError-shaped rejection into the Failure channel", async () => {

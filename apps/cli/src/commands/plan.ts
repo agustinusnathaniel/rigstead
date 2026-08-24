@@ -12,12 +12,12 @@ import { defineCommand } from "citty";
 import { exitCodeFor } from "@klyro/platform-node/app/errors";
 import { planManifestForArtifactSet } from "@klyro/platform-node/filesystem/artifact-plan";
 import { resolveNodePath } from "@klyro/platform-node/node/file-system";
-import { cliPipeline } from "../app/context.ts";
-import { runAppEffect } from "../app/run.ts";
-import { requirePositional } from "../app/usage.ts";
-import { nodeUi, type Ui } from "../app/ui.ts";
-import { formatDiagnostic } from "../presenters/diagnostics.ts";
-import { renderPlanHuman, renderPlanJson } from "../presenters/manifest.ts";
+import { cliPipeline } from "#app/context.ts";
+import { runAppEffect } from "#app/run.ts";
+import { requirePositional } from "#app/usage.ts";
+import { nodeUi, type Ui } from "#app/ui.ts";
+import { formatDiagnostic } from "#presenters/diagnostics.ts";
+import { renderPlanHuman, renderPlanJson } from "#presenters/manifest.ts";
 
 export interface PlanOptions {
   readonly specPath: string;

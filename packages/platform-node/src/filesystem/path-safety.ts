@@ -15,8 +15,8 @@
 import { Effect, Result } from "effect";
 import { ArtifactPath } from "@klyro/core/schema/primitives";
 import { decodeUnknownResult } from "@klyro/core/schema/parse";
-import { UnsafeOutputPathError } from "./errors.ts";
-import { FileSystem, type FileSystemOpError } from "./service.ts";
+import { UnsafeOutputPathError } from "#filesystem/errors.ts";
+import { FileSystem, type FileSystemOpError } from "#filesystem/service.ts";
 
 const decodeArtifactPath = decodeUnknownResult(ArtifactPath);
 

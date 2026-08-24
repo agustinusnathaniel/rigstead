@@ -11,23 +11,23 @@ import { tmpdir } from "node:os";
 import * as nodePath from "node:path";
 import type { ArtifactPath } from "@klyro/core/schema/primitives";
 import type { Base64Content } from "@klyro/core/schema/artifact-set";
-import { FileSystemLayer } from "../src/node/file-system.ts";
+import { FileSystemLayer } from "#node/file-system.ts";
 import {
   artifactSetToTextArtifacts,
   planArtifactActions,
   writeArtifacts,
-} from "../src/filesystem/artifact-writer.ts";
+} from "#filesystem/artifact-writer.ts";
 import {
   KLYRO_MANAGED_MARKER,
   isManagedContent,
   managedFileHeader,
-} from "../src/filesystem/owned-file.ts";
+} from "#filesystem/owned-file.ts";
 import {
   FileWriteError,
   OverwriteConflictError,
   UnsafeOutputPathError,
-} from "../src/filesystem/errors.ts";
-import { FileSystem, FileSystemOpError, type FileSystemOps } from "../src/filesystem/service.ts";
+} from "#filesystem/errors.ts";
+import { FileSystem, FileSystemOpError, type FileSystemOps } from "#filesystem/service.ts";
 
 const makeTempRoot = async (): Promise<string> => {
   const base = await mkdtemp(nodePath.join(tmpdir(), "klyro-fs-"));

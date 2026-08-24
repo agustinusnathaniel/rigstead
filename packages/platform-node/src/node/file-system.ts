@@ -10,8 +10,8 @@
 import { Effect, Layer } from "effect";
 import { promises as nodeFs } from "node:fs";
 import * as nodePath from "node:path";
-import type { FileSystemOps, PathKind } from "../filesystem/service.ts";
-import { FileSystem, FileSystemOpError } from "../filesystem/service.ts";
+import type { FileSystemOps, PathKind } from "#filesystem/service.ts";
+import { FileSystem, FileSystemOpError } from "#filesystem/service.ts";
 
 const errnoCode = (cause: unknown): string | undefined =>
   typeof cause === "object" && cause !== null && "code" in cause

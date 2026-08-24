@@ -9,11 +9,11 @@
 import { defineCommand } from "citty";
 import { exitCodeFor, type AppError } from "@klyro/platform-node/app/errors";
 import { runValidateWorkflow } from "@klyro/platform-node/app/shell";
-import { cliCatalog } from "../app/context.ts";
-import { runAppEffect } from "../app/run.ts";
-import { requirePositional } from "../app/usage.ts";
-import { nodeUi, type Ui } from "../app/ui.ts";
-import { formatDiagnostic, toDiagnosticRecord } from "../presenters/diagnostics.ts";
+import { cliCatalog } from "#app/context.ts";
+import { runAppEffect } from "#app/run.ts";
+import { requirePositional } from "#app/usage.ts";
+import { nodeUi, type Ui } from "#app/ui.ts";
+import { formatDiagnostic, toDiagnosticRecord } from "#presenters/diagnostics.ts";
 
 export interface ValidateOptions {
   readonly specPath: string;

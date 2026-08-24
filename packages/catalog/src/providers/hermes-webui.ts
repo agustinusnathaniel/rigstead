@@ -6,7 +6,7 @@
  * `agent-runtime` capability plus Hermes-compatible memory
  * (`hermes-memory-provider`), and depends on the runtime service being up.
  */
-import { defineCatalogEntry } from "../catalog-entry.ts";
+import { defineCatalogEntry } from "#catalog-entry.ts";
 
 export const hermesWebuiEntry = defineCatalogEntry({
   descriptor: {

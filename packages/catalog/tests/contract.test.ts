@@ -11,7 +11,7 @@
  */
 import { describe, expect, it } from "vite-plus/test";
 import type { Capability } from "@klyro/core/schema/primitives";
-import { v01Bindings, v01Descriptors } from "../src/catalog.ts";
+import { v01Bindings, v01Descriptors } from "#catalog.ts";
 
 describe("v0.1 catalog — descriptor contracts", () => {
   it("contains exactly the advertised v0.1 providers", () => {

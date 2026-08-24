@@ -9,7 +9,7 @@ import { describe, expect, it } from "vite-plus/test";
 import { canonicalJsonStringify } from "@klyro/core/schema/serialize";
 import { decodeUnknownResult } from "@klyro/core/schema/parse";
 import { StackSpec } from "@klyro/core/schema/stack-spec";
-import { parseStackSpecValue } from "../src/yaml/load-stack-spec.ts";
+import { parseStackSpecValue } from "#yaml/load-stack-spec.ts";
 
 const supportedStackYaml = `
 apiVersion: klyro.dev/v1alpha1

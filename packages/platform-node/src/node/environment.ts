@@ -10,8 +10,8 @@
  * "do not expose environment secrets in verbose logs").
  */
 import { Effect, Layer } from "effect";
-import type { EnvironmentOps } from "../environment/service.ts";
-import { Environment, EnvironmentOpError } from "../environment/service.ts";
+import type { EnvironmentOps } from "#environment/service.ts";
+import { Environment, EnvironmentOpError } from "#environment/service.ts";
 
 const op = <A>(
   kind: EnvironmentOpError["op"],

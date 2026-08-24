@@ -15,12 +15,12 @@ import { Binding as BindingSchema } from "@klyro/core/schema/binding";
 import { ProviderDescriptor as ProviderDescriptorSchema } from "@klyro/core/schema/provider";
 import type { ComposeDeploymentProfile } from "@klyro/renderer-compose/model/profile";
 import { renderArtifacts } from "@klyro/renderer-compose/render/render-artifacts";
-import { FileSystemLayer } from "../src/node/file-system.ts";
+import { FileSystemLayer } from "#node/file-system.ts";
 import {
   composeGenerateStages,
   defaultPipeline,
   runComposeGenerationWorkflow,
-} from "../src/app/shell.ts";
+} from "#app/shell.ts";
 import {
   ConfigReadError,
   FileWriteError,
@@ -28,8 +28,8 @@ import {
   RenderFailedError,
   exitCodeFor,
   fileWriteErrorFrom,
-} from "../src/app/errors.ts";
-import { FileSystemOpError } from "../src/filesystem/service.ts";
+} from "#app/errors.ts";
+import { FileSystemOpError } from "#filesystem/service.ts";
 
 /**
  * Fixture catalog mirroring the curated v0.1 entries (decoded through core

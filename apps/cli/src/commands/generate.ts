@@ -12,12 +12,12 @@ import { exitCodeFor } from "@klyro/platform-node/app/errors";
 import { runComposeGenerationWorkflow } from "@klyro/platform-node/app/shell";
 import { resolveNodePath } from "@klyro/platform-node/node/file-system";
 import type { OverwritePolicy } from "@klyro/platform-node/filesystem/artifact-writer";
-import { cliCatalog, curatedComposeProfile } from "../app/context.ts";
-import { runAppEffect } from "../app/run.ts";
-import { requirePositional } from "../app/usage.ts";
-import { nodeUi, type Ui } from "../app/ui.ts";
-import { formatDiagnostic } from "../presenters/diagnostics.ts";
-import { renderGenerateHuman, renderGenerateJson } from "../presenters/manifest.ts";
+import { cliCatalog, curatedComposeProfile } from "#app/context.ts";
+import { runAppEffect } from "#app/run.ts";
+import { requirePositional } from "#app/usage.ts";
+import { nodeUi, type Ui } from "#app/ui.ts";
+import { formatDiagnostic } from "#presenters/diagnostics.ts";
+import { renderGenerateHuman, renderGenerateJson } from "#presenters/manifest.ts";
 
 export interface GenerateOptions {
   readonly specPath: string;

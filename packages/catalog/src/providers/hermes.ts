@@ -6,7 +6,7 @@
  * binding is a self-binding fallback: it applies only when no explicit memory
  * provider (Mnemosyne) binds the same capability.
  */
-import { defineCatalogEntry } from "../catalog-entry.ts";
+import { defineCatalogEntry } from "#catalog-entry.ts";
 
 export const hermesEntry = defineCatalogEntry({
   descriptor: {

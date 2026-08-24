@@ -10,13 +10,10 @@ import { Effect } from "effect";
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import * as nodePath from "node:path";
-import { FileSystemLayer } from "../src/node/file-system.ts";
-import {
-  planArtifactManifest,
-  planManifestForArtifactSet,
-} from "../src/filesystem/artifact-plan.ts";
-import { unifiedDiff } from "../src/filesystem/unified-diff.ts";
-import { FileSystem } from "../src/filesystem/service.ts";
+import { FileSystemLayer } from "#node/file-system.ts";
+import { planArtifactManifest, planManifestForArtifactSet } from "#filesystem/artifact-plan.ts";
+import { unifiedDiff } from "#filesystem/unified-diff.ts";
+import { FileSystem } from "#filesystem/service.ts";
 import type { ArtifactSet } from "@klyro/core/schema/artifact-set";
 
 const makeTempRoot = async (): Promise<string> => {

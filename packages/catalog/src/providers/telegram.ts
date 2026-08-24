@@ -5,7 +5,7 @@
  * `agent-runtime` capability, and authenticates with a bot token referenced by
  * environment-variable name only — never a value (PRD "Secrets").
  */
-import { defineCatalogEntry } from "../catalog-entry.ts";
+import { defineCatalogEntry } from "#catalog-entry.ts";
 
 export const telegramEntry = defineCatalogEntry({
   descriptor: {

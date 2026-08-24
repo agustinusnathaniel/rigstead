@@ -3,13 +3,9 @@
  * managed-file convention (byte-pinned against the platform-node module).
  */
 import { describe, expect, it } from "vite-plus/test";
-import { createDeploymentPlan } from "../src/plan/create-deployment-plan.ts";
-import {
-  decodeBase64Text,
-  encodeBase64Text,
-  renderArtifacts,
-} from "../src/render/render-artifacts.ts";
-import { KLYRO_MANAGED_MARKER } from "../src/model/managed-file.ts";
+import { createDeploymentPlan } from "#plan/create-deployment-plan.ts";
+import { decodeBase64Text, encodeBase64Text, renderArtifacts } from "#render/render-artifacts.ts";
+import { KLYRO_MANAGED_MARKER } from "#model/managed-file.ts";
 import type { ResolvedStack } from "@klyro/core/schema/resolved-stack";
 import type { DeploymentPlan } from "@klyro/core/schema/deployment-plan";
 import {

@@ -12,9 +12,9 @@
 import { afterAll, describe, expect, it } from "vite-plus/test";
 import { readFile, rm, stat, writeFile } from "node:fs/promises";
 import * as nodePath from "node:path";
-import { CANCELLED, type WizardIo } from "../src/prompts/io.ts";
-import { executeCreate } from "../src/commands/create.ts";
-import type { CreateSelections } from "../src/prompts/selections.ts";
+import { CANCELLED, type WizardIo } from "#prompts/io.ts";
+import { executeCreate } from "#commands/create.ts";
+import type { CreateSelections } from "#prompts/selections.ts";
 import { makeTempDir, runCli } from "./helpers/run-cli.ts";
 
 const tempRoots: Array<string> = [];

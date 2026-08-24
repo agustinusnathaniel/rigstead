@@ -9,8 +9,8 @@
  * misspelled fields are rejected on decode (Effect Schema Policy rule 4).
  */
 import { Schema } from "effect";
-import { EnvironmentVariableName, ProviderId, StackName } from "./primitives.ts";
-import { ApiVersion, SpecKind } from "./version.ts";
+import { EnvironmentVariableName, ProviderId, StackName } from "#schema/primitives.ts";
+import { ApiVersion, SpecKind } from "#schema/version.ts";
 
 /** Selected runtime provider. */
 export const RuntimeSelection = Schema.Struct({

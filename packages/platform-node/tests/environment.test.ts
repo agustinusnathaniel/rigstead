@@ -6,12 +6,8 @@
  */
 import { describe, expect, it } from "vite-plus/test";
 import { Effect, Layer } from "effect";
-import { EnvironmentLayer } from "../src/node/environment.ts";
-import {
-  Environment,
-  EnvironmentOpError,
-  type EnvironmentOps,
-} from "../src/environment/service.ts";
+import { EnvironmentLayer } from "#node/environment.ts";
+import { Environment, EnvironmentOpError, type EnvironmentOps } from "#environment/service.ts";
 
 /** Scripted fake layer: dependency substitution without touching the real env. */
 function fakeEnvironment(vars: Readonly<Record<string, string>>): Layer.Layer<Environment> {

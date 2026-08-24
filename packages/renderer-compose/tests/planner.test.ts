@@ -4,7 +4,7 @@
  * Pure — no Effect runtime, no filesystem.
  */
 import { describe, expect, it } from "vite-plus/test";
-import { createDeploymentPlan, type PlanError } from "../src/plan/create-deployment-plan.ts";
+import { createDeploymentPlan, type PlanError } from "#plan/create-deployment-plan.ts";
 import { fixtureProfile } from "./fixtures.ts";
 import { fullStackStack, minimalRuntimeStack, resolveFixture } from "./fixtures.ts";
 import type { ProviderId } from "@klyro/core/schema/primitives";

@@ -14,14 +14,14 @@ import type { ResolutionError } from "@klyro/core/resolve";
 import type { ResolutionConflict } from "@klyro/core/schema/resolved-stack";
 import type { PlanError } from "@klyro/renderer-compose/plan/create-deployment-plan";
 import type { RenderError } from "@klyro/renderer-compose/render/render-artifacts";
-import { ConfigDecodeError, YamlParseError } from "../yaml/load-stack-spec.ts";
+import { ConfigDecodeError, YamlParseError } from "#yaml/load-stack-spec.ts";
 import {
   FileWriteError,
   OverwriteConflictError,
   PlanInspectionError,
   UnsafeOutputPathError,
-} from "../filesystem/errors.ts";
-import { FileSystemOpError } from "../filesystem/service.ts";
+} from "#filesystem/errors.ts";
+import { FileSystemOpError } from "#filesystem/service.ts";
 
 // Re-exported so consumers can import the whole typed taxonomy from one
 // module; the classes are defined next to the code that raises them.
