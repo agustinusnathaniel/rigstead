@@ -1,0 +1,519 @@
+---
+// Landing page: a standalone splash outside the Starlight layout. The
+// blueprint grid and accent glow are permitted here (and on the 404) only;
+// article content stays flat.
+import "../styles/custom.css";
+
+const docsUrl = "/getting-started/introduction/";
+const repoUrl = "https://github.com/agustinusnathaniel/klyro";
+
+const features = [
+	{
+		id: "01",
+		title: "Declarative klyro.yaml",
+		body: "One portable source document records your intent: runtime, memory, interfaces, model configuration, renderer. validate, plan, and generate all decode the same file.",
+	},
+	{
+		id: "02",
+		title: "Compatibility you can trust",
+		body: "Capabilities and bindings resolve against a curated catalog. Unsupported combinations fail with stable diagnostics before anything is written.",
+	},
+	{
+		id: "03",
+		title: "Reproducible output",
+		body: "Deterministic planning and rendering produce byte-stable Docker Compose projects. No daemon, no hosted service: the stack stays yours to run and inspect.",
+	},
+	{
+		id: "04",
+		title: "Safe regeneration",
+		body: "Managed markers and explicit overwrite policies mean regeneration refreshes owned artifacts and never touches foreign files.",
+	},
+];
+
+const providers = [
+	"Hermes",
+	"Mnemosyne",
+	"OpenRouter",
+	"Telegram",
+	"Hermes WebUI",
+];
+---
+
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>Klyro: composable stack generator for self-hosted AI agents</title>
+		<meta
+			name="description"
+			content="Klyro turns a declarative klyro.yaml into a validated, reproducible Docker Compose deployment you own. A declarative compiler for self-hosted agent stacks, not a control plane."
+		/>
+		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+		<script is:inline>
+			// Match Starlight's theme storage so the landing page follows the
+			// docs theme toggle without shipping any framework script.
+			(() => {
+				const stored = localStorage.getItem("starlight-theme");
+				const dark =
+					stored === "dark" ||
+					(stored !== "light" &&
+						matchMedia("(prefers-color-scheme: dark)").matches);
+				document.documentElement.dataset.theme = dark ? "dark" : "light";
+			})();
+		</script>
+	</head>
+	<body>
+		<a class="skip" href="#main">Skip to content</a>
+		<header class="nav">
+			<div class="nav__inner">
+				<a class="brand" href="/">
+					<svg viewBox="0 0 32 32" width="22" height="22" aria-hidden="true">
+						<path d="M16 21.4 27 26.2 16 31 5 26.2Z" fill="#2fbf95" opacity="0.38"></path>
+						<path d="M16 13.9 27 18.7 16 23.5 5 18.7Z" fill="#2fbf95" opacity="0.66"></path>
+						<path d="M16 6.4 27 11.2 16 16 5 11.2Z" fill="#2fbf95"></path>
+					</svg>
+					<span class="brand__name">Klyro</span>
+				</a>
+				<nav class="nav__links" aria-label="Primary">
+					<a href={docsUrl}>Docs</a>
+					<a href={repoUrl} rel="me noreferrer">GitHub</a>
+				</nav>
+			</div>
+		</header>
+
+		<main id="main">
+			<section class="hero k-blueprint k-glow">
+				<div class="hero__inner">
+					<p class="k-label hero__eyebrow">Self-hosted AI agent stacks</p>
+					<h1>Your agent stack,<br />compiled.</h1>
+					<p class="hero__sub">
+						Klyro is a declarative compiler, not a control plane. Write a
+						<code>klyro.yaml</code>, let Klyro validate compatibility and plan
+						the deployment, and generate a reproducible Docker Compose project
+						you own.
+					</p>
+					<div class="hero__cta">
+						<a class="btn btn--primary" href={docsUrl}>Get started</a>
+						<a class="btn btn--ghost" href={repoUrl} rel="me noreferrer">GitHub</a>
+					</div>
+
+					<div class="hero__terminal">
+						<div class="k-terminal">
+							<div class="k-terminal__bar" aria-hidden="true">
+								<span class="k-terminal__dot"></span>
+								<span class="k-terminal__dot"></span>
+								<span class="k-terminal__dot"></span>
+								<span class="k-terminal__title k-label">session</span>
+							</div>
+							<pre class="k-terminal__body"><code><span class="k-t-prompt">$</span> <span class="k-t-cmd">klyro create</span>
+<span class="k-t-dim">◇</span> Project name <span class="k-t-dim">…</span> personal-agent
+<span class="k-t-dim">◇</span> Runtime <span class="k-t-dim">…</span> Hermes
+<span class="k-t-dim">◇</span> Memory <span class="k-t-dim">…</span> Mnemosyne
+<span class="k-t-dim">◇</span> Interfaces <span class="k-t-dim">…</span> Telegram, Hermes WebUI
+<span class="k-t-dim">◇</span> Model provider <span class="k-t-dim">…</span> OpenRouter
+<span class="k-t-ok">✓</span> Credential referenced by name only: OPENROUTER_API_KEY
+
+<span class="k-t-prompt">$</span> <span class="k-t-cmd">klyro validate ./personal-agent/klyro.yaml</span>
+<span class="k-t-ok">✓</span> klyro.dev/v1alpha1 · AgentStack · personal-agent
+<span class="k-t-ok">✓</span> Stack resolved: hermes + mnemosyne · telegram + hermes-webui · openrouter
+
+<span class="k-t-prompt">$</span> <span class="k-t-cmd">klyro generate ./personal-agent/klyro.yaml --out ./personal-agent</span>
+<span class="k-t-ok">✓</span> Plan reviewed before writing: 6 artifacts, no conflicts
+<span class="k-t-dim">  compose.yaml</span>
+<span class="k-t-dim">    services:</span>
+<span class="k-t-dim">      hermes:</span>
+<span class="k-t-dim">        image: nousresearch/hermes-agent:v2026.8.18</span>
+<span class="k-t-dim">        ports: ["9119:9119", "8642:8642"]</span>
+<span class="k-t-dim">  .env.example · README.md · config/hermes/…</span>
+<span class="k-t-ok">✓</span> Written. The stack runs with plain Docker Compose.<span class="k-cursor" aria-hidden="true"></span></code></pre>
+						</div>
+						<p class="hero__caption k-label">Illustrative session, output trimmed</p>
+					</div>
+				</div>
+			</section>
+
+			<hr class="k-rule" />
+
+			<section class="features">
+				<div class="section__inner">
+					<h2 class="k-label section__label">Why Klyro</h2>
+					<div class="grid">
+						{
+							features.map((f) => (
+								<article class="card">
+									<span class="card__id k-label">{f.id}</span>
+									<h3>{f.title}</h3>
+									<p>{f.body}</p>
+								</article>
+							))
+						}
+					</div>
+				</div>
+			</section>
+
+			<hr class="k-rule" />
+
+			<section class="providers">
+				<div class="section__inner">
+					<h2 class="k-label section__label">v0.1 curated providers</h2>
+					<ul class="chiprow" role="list">
+						{
+							providers.map((p) => (
+								<li class="k-chip">{p}</li>
+							))
+						}
+					</ul>
+					<p class="providers__note">
+						Curated support beats catalog size: every binding ships with
+						documented configuration, persistence, and test expectations. See the
+						<a href="/integrations/providers/">support matrix</a>.
+					</p>
+				</div>
+			</section>
+		</main>
+
+		<footer class="footer">
+			<div class="footer__inner">
+				<div class="footer__left">
+					<svg viewBox="0 0 32 32" width="18" height="18" aria-hidden="true">
+						<path d="M16 21.4 27 26.2 16 31 5 26.2Z" fill="#2fbf95" opacity="0.38"></path>
+						<path d="M16 13.9 27 18.7 16 23.5 5 18.7Z" fill="#2fbf95" opacity="0.66"></path>
+						<path d="M16 6.4 27 11.2 16 16 5 11.2Z" fill="#2fbf95"></path>
+					</svg>
+					<span>Klyro</span>
+					<span class="k-label">v0.1 pre-release</span>
+				</div>
+				<p class="footer__line">Generated stacks are yours to own.</p>
+				<nav class="footer__links" aria-label="Footer">
+					<a href={repoUrl} rel="me noreferrer">GitHub</a>
+					<a href={docsUrl}>Documentation</a>
+				</nav>
+			</div>
+		</footer>
+	</body>
+</html>
+
+<style>
+	* {
+		box-sizing: border-box;
+	}
+
+	html {
+		background: var(--k-bg);
+		color-scheme: dark;
+	}
+
+	:global([data-theme="light"]) {
+		color-scheme: light;
+	}
+
+	body {
+		margin: 0;
+		background: var(--k-bg);
+		color: var(--k-fg-muted);
+		font-family: var(--font-sans);
+		line-height: 1.65;
+	}
+
+	h1,
+	h2,
+	h3 {
+		color: var(--k-fg);
+		margin: 0;
+	}
+
+	a {
+		color: inherit;
+		text-decoration: none;
+	}
+
+	code {
+		font-family: var(--font-mono);
+		font-size: 0.9em;
+		color: var(--k-accent-text);
+	}
+
+	.skip {
+		position: absolute;
+		left: -100vw;
+		top: 0;
+		z-index: 50;
+		padding: 0.6rem 1rem;
+		background: var(--k-bg);
+		border: 1px solid var(--k-border-strong);
+		border-radius: 0 0 8px 0;
+		color: var(--k-fg);
+	}
+
+	.skip:focus-visible {
+		left: 0;
+	}
+
+	/* Navigation */
+
+	.nav {
+		position: sticky;
+		top: 0;
+		z-index: 10;
+		border-bottom: 1px solid var(--k-border);
+		background: color-mix(in oklab, var(--k-surface) 86%, transparent);
+		backdrop-filter: blur(8px);
+	}
+
+	.nav__inner {
+		max-width: 76rem;
+		margin: 0 auto;
+		padding: 0.85rem 1.5rem;
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 1rem;
+	}
+
+	.brand {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.55rem;
+		color: var(--k-fg);
+	}
+
+	.brand__name {
+		font-weight: 600;
+		letter-spacing: -0.02em;
+	}
+
+	.nav__links {
+		display: flex;
+		gap: 1.4rem;
+		font-size: 0.875rem;
+	}
+
+	.nav__links a {
+		color: var(--k-fg-muted);
+		transition: color var(--k-speed) var(--k-ease);
+	}
+
+	.nav__links a:hover {
+		color: var(--k-fg);
+	}
+
+	/* Hero */
+
+	.hero {
+		overflow: hidden;
+	}
+
+	.hero__inner {
+		position: relative;
+		max-width: 64rem;
+		margin: 0 auto;
+		padding: 5rem 1.5rem 4.5rem;
+		display: grid;
+		gap: 1.4rem;
+		text-align: center;
+		align-items: center;
+	}
+
+	.hero__eyebrow {
+		margin: 0;
+	}
+
+	.hero h1 {
+		font-size: clamp(2.4rem, 6vw, 3.9rem);
+		font-weight: 600;
+		letter-spacing: -0.03em;
+		line-height: 1.05;
+	}
+
+	.hero__sub {
+		max-width: 44rem;
+		margin: 0 auto;
+		font-size: 1.075rem;
+		text-wrap: pretty;
+	}
+
+	.hero__cta {
+		display: flex;
+		justify-content: center;
+		gap: 0.75rem;
+		flex-wrap: wrap;
+	}
+
+	.btn {
+		display: inline-flex;
+		align-items: center;
+		padding: 0.62rem 1.35rem;
+		border-radius: 8px;
+		font-size: 0.92rem;
+		font-weight: 500;
+		transition:
+			background-color var(--k-speed) var(--k-ease),
+			border-color var(--k-speed) var(--k-ease),
+			color var(--k-speed) var(--k-ease),
+			transform var(--k-speed) var(--k-ease);
+	}
+
+	.btn--primary {
+		background: var(--k-accent);
+		color: var(--k-bg);
+		font-weight: 600;
+	}
+
+	.btn--primary:hover {
+		background: color-mix(in oklab, var(--k-accent) 88%, white);
+		transform: translateY(-1px);
+	}
+
+	.btn--ghost {
+		border: 1px solid var(--k-border-strong);
+		color: var(--k-fg);
+	}
+
+	.btn--ghost:hover {
+		border-color: var(--k-accent);
+		color: var(--k-accent-text);
+	}
+
+	.hero__terminal {
+		margin: 1.6rem auto 0;
+		width: min(46rem, 100%);
+		min-width: 0;
+		text-align: left;
+	}
+
+	.hero__caption {
+		margin: 0.7rem 0.2rem 0;
+		text-align: right;
+	}
+
+	/* Sections */
+
+	.section__inner {
+		max-width: 72rem;
+		margin: 0 auto;
+		padding: 3.4rem 1.5rem 3.8rem;
+	}
+
+	.section__label {
+		margin: 0 0 1.5rem;
+	}
+
+	.grid {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+		gap: 1rem;
+	}
+
+	.card {
+		border: 1px solid var(--k-border);
+		border-radius: 12px;
+		padding: 1.35rem 1.35rem 1.45rem;
+		display: grid;
+		gap: 0.55rem;
+		align-content: start;
+		transition: border-color var(--k-speed) var(--k-ease);
+	}
+
+	.card:hover {
+		border-color: var(--k-border-strong);
+	}
+
+	.card__id {
+		color: var(--k-accent-text);
+	}
+
+	.card h3 {
+		font-size: 1.02rem;
+		font-weight: 600;
+		letter-spacing: -0.01em;
+	}
+
+	.card p {
+		margin: 0;
+		font-size: 0.9rem;
+	}
+
+	.providers__note {
+		max-width: 42rem;
+		margin: 1.3rem 0 0;
+		font-size: 0.9rem;
+	}
+
+	.providers__note a {
+		color: var(--k-accent-text);
+		text-decoration: underline;
+		text-decoration-color: color-mix(in oklab, var(--k-accent-text) 38%, transparent);
+		text-underline-offset: 3px;
+	}
+
+	.chiprow {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.6rem;
+	}
+
+	/* Footer */
+
+	.footer {
+		border-top: 1px solid var(--k-border);
+	}
+
+	.footer__inner {
+		max-width: 76rem;
+		margin: 0 auto;
+		padding: 1.6rem 1.5rem 2rem;
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: 1rem;
+		font-size: 0.85rem;
+	}
+
+	.footer__left {
+		display: flex;
+		align-items: center;
+		gap: 0.55rem;
+		color: var(--k-fg);
+		font-weight: 500;
+	}
+
+	.footer__line {
+		margin: 0;
+		color: var(--k-fg-faint);
+		font-family: var(--font-mono);
+		font-size: 0.72rem;
+		letter-spacing: 0.04em;
+	}
+
+	.footer__links {
+		display: flex;
+		gap: 1.3rem;
+	}
+
+	.footer__links a:hover {
+		color: var(--k-fg);
+	}
+
+	@media (max-width: 48em) {
+		.hero__inner {
+			padding-top: 3.4rem;
+			text-align: left;
+		}
+
+		.hero__cta,
+		.hero__sub {
+			justify-content: start;
+			margin-left: 0;
+		}
+
+		.footer__inner {
+			flex-direction: column;
+			align-items: flex-start;
+		}
+	}
+</style>

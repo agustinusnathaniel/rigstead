@@ -1,0 +1,508 @@
+/* Klyro Docs design system.
+   Single source of truth: Klyro design tokens (--k-*) are defined here and
+   mapped onto Starlight's --sl-color-* API for both themes. Dark is the
+   default aesthetic; the light theme is equally finished, never an
+   afterthought. */
+
+@import "@fontsource-variable/geist";
+@import "@fontsource-variable/geist-mono";
+
+/* ---------------------------------------------------------------------------
+   Tokens
+--------------------------------------------------------------------------- */
+
+:root {
+  /* Typography */
+  --font-sans:
+    "Geist Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue",
+    Arial, sans-serif;
+  --font-mono:
+    "Geist Mono Variable", ui-monospace, "SFMono-Regular", Menlo, Consolas, "Liberation Mono",
+    monospace;
+
+  /* Motion budget: short ease-out transitions on paint-only properties. */
+  --k-speed: 180ms;
+  --k-ease: cubic-bezier(0.22, 0.61, 0.36, 1);
+
+  /* Semantic status colors (pills and asides only, never decorative). */
+  --k-green: oklch(0.82 0.16 155);
+  --k-warn: oklch(0.83 0.14 85);
+  --k-red: oklch(0.72 0.17 25);
+
+  /* Dark theme (default) */
+  --k-bg: #09090b;
+  --k-surface: #111113;
+  --k-elevated: #0c0c0e;
+  --k-fg: #fafafa;
+  --k-fg-muted: #a1a1aa;
+  /* Faint is nudged one step lighter than pure zinc-500 (#71717a) so small
+     mono labels clear WCAG AA (4.5:1) on the dark background. */
+  --k-fg-faint: #7d7d86;
+  --k-border: rgba(255, 255, 255, 0.08);
+  --k-border-strong: rgba(255, 255, 255, 0.14);
+  --k-grid-line: rgba(255, 255, 255, 0.04);
+  --k-accent: oklch(0.75 0.13 170);
+  --k-accent-text: var(--k-accent);
+  --k-accent-dim: color-mix(in oklab, var(--k-accent) 14%, transparent);
+
+  /* Starlight API remap (dark) */
+  --sl-font: var(--font-sans);
+  --sl-font-mono: var(--font-mono);
+  --sl-color-white: var(--k-fg);
+  --sl-color-gray-1: var(--k-fg);
+  --sl-color-gray-2: var(--k-fg-muted);
+  --sl-color-gray-3: var(--k-fg-faint);
+  --sl-color-gray-4: #52525b;
+  --sl-color-gray-5: #27272a;
+  --sl-color-gray-6: var(--k-surface);
+  --sl-color-black: var(--k-bg);
+  --sl-color-accent: var(--k-accent);
+  --sl-color-accent-high: oklch(0.86 0.09 170);
+  --sl-color-accent-low: color-mix(in oklab, var(--k-accent) 22%, var(--k-bg));
+  --sl-color-text: var(--k-fg-muted);
+  --sl-color-text-accent: var(--k-accent-text);
+  --sl-color-text-invert: var(--k-bg);
+  --sl-color-bg: var(--k-bg);
+  --sl-color-bg-nav: var(--k-surface);
+  --sl-color-bg-sidebar: var(--k-bg);
+  --sl-color-bg-inline-code: color-mix(in oklab, var(--k-fg) 7%, var(--k-bg));
+  --sl-color-bg-accent: var(--k-accent);
+  --sl-color-hairline-light: var(--k-border-strong);
+  --sl-color-hairline: var(--k-border);
+  --sl-color-hairline-shade: rgba(0, 0, 0, 0.6);
+  --sl-color-backdrop-overlay: rgba(9, 9, 11, 0.66);
+}
+
+:root[data-theme="light"] {
+  /* Light theme: warm paper, never sterile gray. */
+  --k-bg: #faf9f7;
+  --k-surface: #f2f0ec;
+  --k-elevated: #fdfcfa;
+  --k-fg: #1c1b18;
+  --k-fg-muted: #55524a;
+  --k-fg-faint: #6d6a63;
+  --k-border: #e5e2db;
+  --k-border-strong: #d4d0c6;
+  --k-grid-line: rgba(28, 27, 24, 0.05);
+  --k-accent: oklch(0.55 0.11 170);
+  --k-accent-text: oklch(0.44 0.11 170);
+  --k-accent-dim: color-mix(in oklab, var(--k-accent) 13%, transparent);
+  --k-green: oklch(0.52 0.12 155);
+  --k-warn: oklch(0.58 0.12 70);
+  --k-red: oklch(0.5 0.16 27);
+
+  /* Starlight API remap (light) */
+  --sl-color-white: var(--k-fg);
+  --sl-color-gray-1: var(--k-fg);
+  --sl-color-gray-2: var(--k-fg-muted);
+  --sl-color-gray-3: var(--k-fg-faint);
+  --sl-color-gray-4: #8a877e;
+  --sl-color-gray-5: #d4d0c6;
+  --sl-color-gray-6: var(--k-surface);
+  --sl-color-gray-7: #f4f2ee;
+  --sl-color-black: var(--k-bg);
+  --sl-color-accent: var(--k-accent);
+  --sl-color-accent-high: oklch(0.38 0.1 170);
+  --sl-color-accent-low: color-mix(in oklab, var(--k-accent) 16%, var(--k-bg));
+  --sl-color-text: var(--k-fg-muted);
+  --sl-color-text-accent: var(--k-accent-text);
+  --sl-color-text-invert: #fdfcfa;
+  --sl-color-bg: var(--k-bg);
+  --sl-color-bg-nav: #f4f2ee;
+  --sl-color-bg-sidebar: var(--k-bg);
+  --sl-color-bg-inline-code: var(--k-surface);
+  --sl-color-bg-accent: oklch(0.42 0.1 170);
+  --sl-color-hairline-light: var(--k-border-strong);
+  --sl-color-hairline: var(--k-border);
+  --sl-color-hairline-shade: var(--k-border);
+  --sl-color-backdrop-overlay: rgba(28, 27, 24, 0.45);
+}
+
+/* ---------------------------------------------------------------------------
+   Base typography
+--------------------------------------------------------------------------- */
+
+body {
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+h1 {
+  letter-spacing: -0.03em;
+}
+
+code,
+pre,
+kbd {
+  font-family: var(--font-mono);
+}
+
+/* Mono micro-label idiom: uppercase, wide tracking, quiet color. */
+.k-label {
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--k-fg-faint);
+}
+
+/* Hairline section divider. */
+.k-rule {
+  border: 0;
+  border-top: 1px solid var(--k-border);
+  margin: 0;
+}
+
+/* ---------------------------------------------------------------------------
+   Signature components
+--------------------------------------------------------------------------- */
+
+/* Terminal card: traffic-dot chrome over a monospace transcript. */
+.k-terminal {
+  border: 1px solid var(--k-border-strong);
+  border-radius: 12px;
+  background: var(--k-elevated);
+  overflow: hidden;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.04) inset;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.k-terminal__bar {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.65rem 0.95rem;
+  border-bottom: 1px solid var(--k-border);
+  background: color-mix(in oklab, var(--k-fg) 3%, var(--k-elevated));
+}
+
+.k-terminal__dot {
+  width: 0.625rem;
+  height: 0.625rem;
+  border-radius: 50%;
+  background: #2a2a30;
+  flex: none;
+}
+
+.k-terminal__title {
+  margin-left: 0.35rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.k-terminal__body {
+  margin: 0;
+  padding: 1rem 1.15rem 1.15rem;
+  overflow-x: auto;
+  font-size: 0.8125rem;
+  line-height: 1.75;
+  color: var(--k-fg-muted);
+}
+
+.k-terminal__body code {
+  display: block;
+  width: max-content;
+  min-width: 100%;
+}
+
+.k-t-prompt {
+  color: var(--k-accent);
+  user-select: none;
+}
+
+.k-t-cmd {
+  color: var(--k-fg);
+  font-weight: 500;
+}
+
+.k-t-ok {
+  color: var(--k-green);
+}
+
+.k-t-warn {
+  color: var(--k-warn);
+}
+
+.k-t-dim {
+  color: var(--k-fg-faint);
+}
+
+/* Blinking prompt cursor: the single ambient loop on any view. */
+.k-cursor::after {
+  content: "";
+  display: inline-block;
+  width: 0.55em;
+  height: 1.05em;
+  margin-left: 0.2em;
+  vertical-align: text-bottom;
+  background: var(--k-accent);
+  animation: k-blink 1.1s steps(1) infinite;
+}
+
+@keyframes k-blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+/* Status pills: 10px mono, outlined, semantic color only. */
+.k-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45em;
+  padding: 0.18em 0.65em;
+  border: 1px solid var(--k-border-strong);
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: 0.625rem;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  line-height: 1.6;
+  white-space: nowrap;
+  color: var(--k-fg-muted);
+}
+
+.k-pill--ok {
+  color: var(--k-green);
+  border-color: color-mix(in oklab, var(--k-green) 40%, transparent);
+}
+
+.k-pill--warn {
+  color: var(--k-warn);
+  border-color: color-mix(in oklab, var(--k-warn) 40%, transparent);
+}
+
+.k-pill--err {
+  color: var(--k-red);
+  border-color: color-mix(in oklab, var(--k-red) 40%, transparent);
+}
+
+/* Provider chip: quiet mono tag used in strips and lists. */
+.k-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.32em 0.85em;
+  border: 1px solid var(--k-border);
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--k-fg-muted);
+  background: color-mix(in oklab, var(--k-fg) 2%, transparent);
+}
+
+/* Blueprint grid backdrop plus one soft accent glow. Landing hero and 404
+   only: article content stays perfectly flat. */
+.k-blueprint {
+  position: relative;
+}
+
+.k-blueprint::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(to right, var(--k-grid-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--k-grid-line) 1px, transparent 1px);
+  background-size: 36px 36px;
+  mask-image: linear-gradient(to bottom, black 55%, transparent 96%);
+  -webkit-mask-image: linear-gradient(to bottom, black 55%, transparent 96%);
+}
+
+.k-glow::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  width: min(46rem, 90vw);
+  aspect-ratio: 1;
+  left: 50%;
+  top: -6rem;
+  transform: translateX(-50%);
+  pointer-events: none;
+  background: radial-gradient(
+    closest-side,
+    color-mix(in oklab, var(--k-accent) 13%, transparent),
+    transparent 72%
+  );
+}
+
+/* ---------------------------------------------------------------------------
+   Starlight polish
+--------------------------------------------------------------------------- */
+
+/* Visible focus rings in the brand accent. */
+:focus-visible {
+  outline: 2px solid color-mix(in oklab, var(--k-accent) 62%, transparent);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+/* Header: quiet surface with a hairline seam. */
+header.site-header {
+  border-bottom: 1px solid var(--k-border);
+  background: color-mix(in oklab, var(--k-surface) 88%, transparent);
+  backdrop-filter: blur(8px);
+}
+
+/* Sidebar and TOC stay on the page background, separated by hairlines. */
+nav.sidebar-content {
+  border-right: 1px solid var(--k-border);
+}
+
+.sidebar-content a:hover,
+.sidebar-content a:focus-within {
+  color: var(--k-fg);
+}
+
+.sidebar-content ul li > a[aria-current="page"],
+.sidebar-content a[aria-current="page"] {
+  color: var(--k-accent-text);
+  background: var(--k-accent-dim);
+  border-radius: 6px;
+}
+
+/* Prose links. */
+.main-pane a,
+.starlight-aside--note a {
+  color: var(--k-accent-text);
+  text-decoration-color: color-mix(in oklab, var(--k-accent-text) 38%, transparent);
+  text-underline-offset: 3px;
+  transition:
+    color var(--k-speed) var(--k-ease),
+    text-decoration-color var(--k-speed) var(--k-ease);
+}
+
+.main-pane a:hover {
+  color: var(--k-accent);
+  text-decoration-color: currentColor;
+}
+
+/* Inline code sits quietly; fenced code lives on the elevated card color.
+   Syntax hues still come from the paired Vitesse themes. */
+.main-pane :not(pre) > code {
+  border: 1px solid var(--k-border);
+  border-radius: 5px;
+  padding: 0.1em 0.35em;
+  background: var(--sl-color-bg-inline-code);
+  font-size: 0.84em;
+}
+
+.expressive-code {
+  --ec-codeBg: var(--k-elevated);
+}
+
+/* Tables: hairline rows, mono column heads. The block + overflow-x pattern
+   contains wide tables in their own scroll box on narrow panes; when the
+   content fits, the table renders as a normal full-width table with no
+   scrollbar, so desktop rendering is unchanged. This beats a media-query
+   scope because the pane is also narrow between Starlight's 50em sidebar
+   breakpoint and the point where the 45rem content column reaches full
+   width, where wide tables would still pan the page. */
+.main-pane table {
+  display: block;
+  width: 100%;
+  overflow-x: auto;
+  font-size: 0.875rem;
+}
+
+.main-pane th {
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--k-fg-faint);
+  border-bottom: 1px solid var(--k-border-strong);
+}
+
+.main-pane td,
+.main-pane th {
+  padding: 0.55rem 0.85rem;
+  border-bottom: 1px solid var(--k-border);
+}
+
+/* Blockquotes: a hairline spine, no heavy tint. */
+blockquote {
+  border-inline-start: 2px solid var(--k-border-strong);
+  font-style: normal;
+}
+
+/* Asides keep their semantic meaning but inherit the quiet palette. */
+.starlight-aside {
+  border: 1px solid var(--k-border);
+  border-inline-start: 2px solid var(--k-border-strong);
+  background: color-mix(in oklab, var(--k-fg) 3%, var(--k-bg));
+}
+
+.starlight-aside--tip {
+  border-inline-start-color: var(--k-green);
+}
+
+.starlight-aside--caution {
+  border-inline-start-color: var(--k-warn);
+}
+
+.starlight-aside--danger {
+  border-inline-start-color: var(--k-red);
+}
+
+.starlight-aside--note {
+  border-inline-start-color: var(--k-accent);
+}
+
+/* Pagination between pages: hairline seam, no boxes. */
+.pagination-links {
+  border-top: 1px solid var(--k-border);
+  padding-top: 1rem;
+}
+
+.pagination-links a {
+  border: 0;
+  box-shadow: none;
+  transition: color var(--k-speed) var(--k-ease);
+}
+
+.pagination-links a:hover {
+  border: 0;
+  box-shadow: none;
+  color: var(--k-accent-text);
+}
+
+/* Footer: hairline seam above, quiet mono metadata. */
+footer.site-footer {
+  border-top: 1px solid var(--k-border);
+  background: var(--k-bg);
+}
+
+/* Motion discipline: paint-only properties, short durations, and one ambient
+   loop maximum. Nothing springs, slides, or parallaxes. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+
+  .k-cursor::after {
+    animation: none !important;
+    opacity: 1;
+  }
+}

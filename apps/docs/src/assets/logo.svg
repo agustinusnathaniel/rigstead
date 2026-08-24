@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" role="img" aria-label="Klyro logo">
+  <!-- Klyro mark: three stacked layers, compiled upward into a point. -->
+  <path d="M16 21.4 27 26.2 16 31 5 26.2Z" fill="#2fbf95" opacity="0.38"/>
+  <path d="M16 13.9 27 18.7 16 23.5 5 18.7Z" fill="#2fbf95" opacity="0.66"/>
+  <path d="M16 6.4 27 11.2 16 16 5 11.2Z" fill="#2fbf95"/>
+</svg>

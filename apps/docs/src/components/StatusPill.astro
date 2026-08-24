@@ -1,0 +1,22 @@
+---
+// Status pill: 10px monospace uppercase outline, used for provider and
+// integration states. Semantic colors only (ok/warn/err), never decorative.
+type Variant = "ok" | "warn" | "err" | "neutral";
+
+interface Props {
+	variant?: Variant;
+	/** Accessible, human-readable state text; rendered uppercase by CSS. */
+	label: string;
+}
+
+const { variant = "neutral", label } = Astro.props;
+
+const variantClass: Record<Variant, string> = {
+	ok: "k-pill--ok",
+	warn: "k-pill--warn",
+	err: "k-pill--err",
+	neutral: "",
+};
+---
+
+<span class:list={["k-pill", variantClass[variant]]}>{label}</span>
