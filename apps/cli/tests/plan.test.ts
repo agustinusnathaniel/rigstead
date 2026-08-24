@@ -53,12 +53,13 @@ describe("klyro plan — fresh directory", () => {
     expect(run.code).toBe(0);
     expect(run.stderr).toBe("");
 
-    expect(run.stdout).toContain("artifacts (5):");
+    expect(run.stdout).toContain("artifacts (6):");
+    expect(run.stdout).toContain("create    klyro.yaml");
     expect(run.stdout).toContain("create    compose.yaml");
     expect(run.stdout).toContain("create    .env.example");
     expect(run.stdout).toContain("create    README.md");
     expect(run.stdout).toContain("create    .gitignore");
-    expect(run.stdout).toContain("create    config/integrations/hermes-webui/config.yaml");
+    expect(run.stdout).toContain("create    config/hermes/config.yaml");
     // No diffs section when everything would be created fresh.
     expect(run.stdout).not.toContain("diffs against");
 
@@ -66,9 +67,9 @@ describe("klyro plan — fresh directory", () => {
     expect(await snapshot(outDir)).toEqual(before);
 
     // Topology summary (US-04): services, secret NAMES, ports visible.
-    expect(run.stdout).toContain("services (4): hermes, mnemosyne, telegram-gateway, hermes-webui");
+    expect(run.stdout).toContain("services (1): hermes");
     expect(run.stdout).toContain("OPENROUTER_API_KEY (secret)");
-    expect(run.stdout).toContain("hermes:8080/tcp");
+    expect(run.stdout).toContain("hermes:9119:9119/tcp");
 
     // US-04: the plan identifies each chosen runtime-specific binding.
     expect(run.stdout).toContain("bindings (3):");
@@ -91,6 +92,20 @@ describe("klyro plan — fresh directory", () => {
 });
 
 describe("klyro plan — existing project states", () => {
+  it("accepts the documented --config alias in both forms", async () => {
+    const { root, specPath } = await scenario();
+    for (const configArg of ["--config", `--config=${specPath}`]) {
+      const outDir = nodePath.join(root, configArg === "--config" ? "separated" : "equals");
+      const args =
+        configArg === "--config"
+          ? ["plan", "--config", specPath, "--out", outDir]
+          : ["plan", configArg, "--out", outDir];
+      const run = await runCli(args);
+      expect(run.code).toBe(0);
+      expect(run.stdout).toContain("artifacts (6):");
+    }
+  });
+
   it("identifies chosen runtime-specific bindings in --json mode (US-04)", async () => {
     const { root, specPath } = await scenario();
     const outDir = nodePath.join(root, "project");

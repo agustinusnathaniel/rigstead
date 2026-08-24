@@ -344,6 +344,6 @@ export async function collectSelectionsInteractively(
     }
   }
 
-  io.outro(`Ready to write klyro.yaml for "${name}".`);
+  io.outro(`Ready to generate the project for "${name}".`);
   return { name, runtime, memory, interfaces, model };
 }

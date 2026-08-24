@@ -20,6 +20,7 @@
 import { defineCommand, renderUsage, runCommand } from "citty";
 import type { CommandDef } from "citty";
 import { cliVersion } from "#app/context.ts";
+import { nodeUi } from "#app/ui.ts";
 import { UsageError } from "#app/usage.ts";
 import { createCommand } from "#commands/create.ts";
 import { generateCommand } from "#commands/generate.ts";
@@ -43,6 +44,31 @@ const COMMANDS: Record<string, CommandDef<any>> = {
 const HELP_FLAGS = new Set(["--help", "-h"]);
 const VERSION_FLAGS = new Set(["--version", "-v"]);
 
+type OptionKind = "boolean" | "value";
+
+/** The strict argv surface owned by each subcommand. */
+const COMMAND_OPTIONS: Record<string, Record<string, OptionKind>> = {
+  create: {
+    runtime: "value",
+    memory: "value",
+    interfaces: "value",
+    "model-provider": "value",
+    model: "value",
+    "credential-env": "value",
+    name: "value",
+    yes: "boolean",
+  },
+  validate: { config: "value", json: "boolean" },
+  plan: { config: "value", out: "value", json: "boolean" },
+  generate: {
+    config: "value",
+    out: "value",
+    "overwrite-owned": "boolean",
+    force: "boolean",
+    json: "boolean",
+  },
+};
+
 const mainCli = defineCommand({
   meta: {
     name: "klyro",
@@ -59,7 +85,7 @@ async function bootstrap(): Promise<void> {
   try {
     // Bare `klyro` renders usage instead of failing (conventional CLI UX).
     if (rawArgs.length === 0) {
-      process.stdout.write(`${await renderUsage(mainCli)}\n`);
+      nodeUi.out(await renderUsage(mainCli));
       return;
     }
     // Builtin help/version flags are handled here rather than through
@@ -67,13 +93,15 @@ async function bootstrap(): Promise<void> {
     const [head] = rawArgs;
     if (rawArgs.some((arg) => HELP_FLAGS.has(arg))) {
       const subcommand = head !== undefined ? COMMANDS[head] : undefined;
-      process.stdout.write(
-        `${subcommand === undefined ? await renderUsage(mainCli) : await renderUsage(subcommand, mainCli)}\n`,
+      nodeUi.out(
+        subcommand === undefined
+          ? await renderUsage(mainCli)
+          : await renderUsage(subcommand, mainCli),
       );
       return;
     }
     if (rawArgs.length === 1 && head !== undefined && VERSION_FLAGS.has(head)) {
-      process.stdout.write(`${cliVersion()}\n`);
+      nodeUi.out(cliVersion());
       return;
     }
 
@@ -83,13 +111,12 @@ async function bootstrap(): Promise<void> {
     // it does not control.
     const subcommand = head !== undefined ? COMMANDS[head] : undefined;
     if (subcommand === undefined) {
-      process.stdout.write(`${await renderUsage(mainCli)}\n`);
-      process.stderr.write(
-        "klyro: unknown or missing command. Run 'klyro --help' to list commands.\n",
-      );
+      nodeUi.out(await renderUsage(mainCli));
+      nodeUi.err("klyro: unknown or missing command. Run 'klyro --help' to list commands.");
       process.exitCode = 2;
       return;
     }
+    validateCommandArgs(head, rawArgs.slice(1));
     const exitCode = await runCommand(subcommand, { rawArgs: rawArgs.slice(1) });
     // Citty wraps handler results as `{ result }`.
     const code = exitCode?.result;
@@ -98,19 +125,80 @@ async function bootstrap(): Promise<void> {
     }
   } catch (error) {
     if (error instanceof UsageError) {
-      process.stderr.write(`klyro: ${error.message}\n`);
-      process.stderr.write("Run 'klyro <command> --help' for usage.\n");
+      nodeUi.err(`klyro: ${error.message}`);
+      nodeUi.err("Run 'klyro <command> --help' for usage.");
       process.exitCode = 2;
       return;
     }
     const message = error instanceof Error ? error.message : String(error);
-    process.stderr.write(`klyro: unexpected error: ${message}\n`);
+    nodeUi.err(`klyro: unexpected error: ${message}`);
     if (process.env.KLYRO_VERBOSE === "1" && error instanceof Error && error.stack !== undefined) {
       // Unexpected defects stay distinguishable in verbose diagnostics
       // (PRD terminal behavior); expected typed failures never print traces.
-      process.stderr.write(`${error.stack}\n`);
+      nodeUi.err(error.stack);
     }
     process.exitCode = 1;
+  }
+}
+
+/**
+ * Citty intentionally tolerates unknown tokens when a command has a
+ * positional argument. Validate the raw command line first so typos cannot be
+ * mistaken for a path, and so extra positional arguments fail loudly.
+ */
+function validateCommandArgs(command: string, args: ReadonlyArray<string>): void {
+  const options = COMMAND_OPTIONS[command];
+  if (options === undefined) return;
+
+  let positionalCount = 0;
+  for (let index = 0; index < args.length; index += 1) {
+    const token = args[index];
+    if (token === undefined) continue;
+    if (token === "--") {
+      positionalCount += args.length - index - 1;
+      break;
+    }
+    if (!token.startsWith("-")) {
+      positionalCount += 1;
+      if (positionalCount > 1) {
+        throw new UsageError(`Unexpected extra positional argument: ${token}.`);
+      }
+      continue;
+    }
+    if (!token.startsWith("--")) {
+      throw new UsageError(`Unknown option: ${token}.`);
+    }
+
+    const equalsIndex = token.indexOf("=");
+    const optionName = token.slice(2, equalsIndex === -1 ? undefined : equalsIndex);
+    const kind = options[optionName];
+    if (kind === undefined) {
+      throw new UsageError(`Unknown option: --${optionName}.`);
+    }
+
+    if (kind === "boolean") {
+      if (equalsIndex !== -1) {
+        throw new UsageError(`Option --${optionName} does not accept a value.`);
+      }
+      continue;
+    }
+
+    if (equalsIndex !== -1) {
+      if (token.slice(equalsIndex + 1).trim().length === 0) {
+        throw new UsageError(`Option --${optionName} requires a value.`);
+      }
+      continue;
+    }
+
+    const value = args[index + 1];
+    if (value === undefined || value === "--" || value.startsWith("-")) {
+      throw new UsageError(`Option --${optionName} requires a value.`);
+    }
+    index += 1;
+  }
+
+  if (positionalCount > 1) {
+    throw new UsageError("Only one positional argument is accepted for this command.");
   }
 }
 

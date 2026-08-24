@@ -14,7 +14,7 @@ import { planManifestForArtifactSet } from "@klyro/platform-node/filesystem/arti
 import { resolveNodePath } from "@klyro/platform-node/node/file-system";
 import { cliPipeline } from "#app/context.ts";
 import { runAppEffect } from "#app/run.ts";
-import { requirePositional } from "#app/usage.ts";
+import { resolveConfigPath } from "#app/usage.ts";
 import { nodeUi, type Ui } from "#app/ui.ts";
 import { formatDiagnostic } from "#presenters/diagnostics.ts";
 import { renderPlanHuman, renderPlanJson } from "#presenters/manifest.ts";
@@ -31,10 +31,10 @@ export async function executePlan(options: PlanOptions, ui: Ui = nodeUi): Promis
 
   const outcome = await runAppEffect(
     Effect.gen(function* () {
-      const spec = yield* pipeline.loadSpec(options.specPath);
-      const stack = yield* pipeline.resolve(spec);
+      const document = yield* pipeline.loadSpecDocument(options.specPath);
+      const stack = yield* pipeline.resolve(document.spec);
       const plan = yield* pipeline.generate.plan(stack);
-      const artifacts = yield* pipeline.generate.render(plan);
+      const artifacts = yield* pipeline.generate.render(plan, document.spec, document.sourceText);
       const manifest = yield* planManifestForArtifactSet(outDir, artifacts);
       return { stack, plan, manifest };
     }),
@@ -68,6 +68,10 @@ export const planCommand = defineCommand({
       description: "Path to the klyro.yaml specification file",
       required: false,
     },
+    config: {
+      type: "string",
+      description: "Path to the klyro.yaml specification file (alias for SPEC)",
+    },
     out: {
       type: "string",
       description: "Project directory to compare against (default: current directory)",
@@ -80,7 +84,7 @@ export const planCommand = defineCommand({
   },
   async run(context) {
     return executePlan({
-      specPath: requirePositional(context.args.spec, "the specification file path"),
+      specPath: resolveConfigPath(context.args.spec, context.args.config),
       outDir: String(context.args.out ?? "."),
       json: context.args.json === true,
     });

@@ -14,7 +14,7 @@ import { resolveNodePath } from "@klyro/platform-node/node/file-system";
 import type { OverwritePolicy } from "@klyro/platform-node/filesystem/artifact-writer";
 import { cliCatalog, curatedComposeProfile } from "#app/context.ts";
 import { runAppEffect } from "#app/run.ts";
-import { requirePositional } from "#app/usage.ts";
+import { resolveConfigPath } from "#app/usage.ts";
 import { nodeUi, type Ui } from "#app/ui.ts";
 import { formatDiagnostic } from "#presenters/diagnostics.ts";
 import { renderGenerateHuman, renderGenerateJson } from "#presenters/manifest.ts";
@@ -62,6 +62,10 @@ export const generateCommand = defineCommand({
       description: "Path to the klyro.yaml specification file",
       required: false,
     },
+    config: {
+      type: "string",
+      description: "Path to the klyro.yaml specification file (alias for SPEC)",
+    },
     out: {
       type: "string",
       description: "Project directory to generate into (default: current directory)",
@@ -84,7 +88,7 @@ export const generateCommand = defineCommand({
     const force = context.args.force === true;
     const overwriteOwned = context.args["overwrite-owned"] === true;
     return executeGenerate({
-      specPath: requirePositional(context.args.spec, "the specification file path"),
+      specPath: resolveConfigPath(context.args.spec, context.args.config),
       outDir: String(context.args.out ?? "."),
       policy: force ? "force" : overwriteOwned ? "overwrite-owned" : "refuse",
       json: context.args.json === true,

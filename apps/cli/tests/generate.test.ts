@@ -26,14 +26,29 @@ async function scenario(): Promise<{ root: string; specPath: string }> {
 }
 
 const EXPECTED_FILES = [
+  "klyro.yaml",
   ".env.example",
   ".gitignore",
   "README.md",
   "compose.yaml",
-  nodePath.join("config", "integrations", "hermes-webui", "config.yaml"),
+  nodePath.join("config", "hermes", "config.yaml"),
 ];
 
 describe("klyro generate — happy path", () => {
+  it("accepts the documented --config alias in both forms", async () => {
+    const { root, specPath } = await scenario();
+    for (const configArg of ["--config", `--config=${specPath}`]) {
+      const outDir = nodePath.join(root, configArg === "--config" ? "separated" : "equals");
+      const args =
+        configArg === "--config"
+          ? ["generate", "--config", specPath, "--out", outDir]
+          : ["generate", configArg, "--out", outDir];
+      const run = await runCli(args);
+      expect(run.code).toBe(0);
+      expect(run.stdout).toContain("compose.yaml");
+    }
+  });
+
   it("writes the expected project tree without a TTY (US-02)", async () => {
     const { root, specPath } = await scenario();
     const outDir = nodePath.join(root, "project");
@@ -83,6 +98,19 @@ describe("klyro generate — happy path", () => {
       const second = await readFile(nodePath.join(secondDir, relative));
       expect(Buffer.compare(first, second)).toBe(0);
     }
+  });
+
+  it("preserves the exact validated source when generating beside klyro.yaml", async () => {
+    const { root, specPath } = await scenario();
+    const original = `# operator comment\r\n${(await readFile(specPath, "utf8")).replaceAll("\n", "\r\n")}`;
+    await writeFile(specPath, original, "utf8");
+
+    const run = await runCli(["generate", specPath, "--out", root]);
+    expect(run.code).toBe(0);
+    expect(run.stderr).toBe("");
+    expect(await readFile(specPath, "utf8")).toBe(original);
+    expect(run.stdout).not.toContain("klyro.yaml");
+    await expect(stat(nodePath.join(root, "compose.yaml"))).resolves.toBeDefined();
   });
 
   it("is idempotent: an immediate rerun writes nothing new", async () => {

@@ -8,6 +8,7 @@
  *   and never hangs;
  * - cancellation maps to exit 130 with nothing written;
  * - an existing spec requires explicit confirmation or --yes.
+ * - successful creation emits the complete deployment project atomically.
  */
 import { afterAll, describe, expect, it } from "vite-plus/test";
 import { readFile, rm, stat, writeFile } from "node:fs/promises";
@@ -197,6 +198,40 @@ describe("klyro create — flag flow vs interactive flow parity", () => {
     expect(yaml).not.toContain("memory:");
     expect(yaml).not.toContain("model:");
     expect(yaml).toContain("provider: hermes");
+  });
+
+  it("writes the complete project, and preflights every artifact before mutation", async () => {
+    const dir = await workDir("klyro-create-project-");
+    const run = await runCli([
+      "create",
+      dir,
+      "--name",
+      "complete-agent",
+      "--runtime",
+      "hermes",
+      "--memory",
+      "builtin",
+      "--model-provider",
+      "none",
+    ]);
+    expect(run.code).toBe(0);
+    for (const path of ["klyro.yaml", "compose.yaml", ".env.example", ".gitignore", "README.md"]) {
+      await expect(stat(nodePath.join(dir, path))).resolves.toBeDefined();
+    }
+
+    const blockedDir = await workDir("klyro-create-preflight-");
+    await writeFile(nodePath.join(blockedDir, "compose.yaml"), "# user-owned\n", "utf8");
+    const blocked = await runCli([
+      "create",
+      blockedDir,
+      "--name",
+      "blocked-agent",
+      "--runtime",
+      "hermes",
+    ]);
+    expect(blocked.code).toBe(4);
+    expect(blocked.stderr).toContain("KL-FS-002");
+    await expect(stat(nodePath.join(blockedDir, "klyro.yaml"))).rejects.toThrow();
   });
 });
 

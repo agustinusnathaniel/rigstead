@@ -4,7 +4,7 @@
  */
 import { afterAll, describe, expect, it } from "vite-plus/test";
 import { rm } from "node:fs/promises";
-import { makeTempDir, runCli } from "./helpers/run-cli.ts";
+import { makeTempDir, runCli, writeFullStackSpec } from "./helpers/run-cli.ts";
 
 const tempRoots: Array<string> = [];
 afterAll(async () => {
@@ -44,6 +44,15 @@ describe("klyro — routing and help", () => {
     ]) {
       expect(run.stdout).toContain(flag);
     }
+    expect(run.stdout).toContain("Confirm replacement of conflicting generated files");
+    expect(run.stdout).toContain("does not supply missing selections");
+    expect(run.stdout).not.toContain("Accept defaults");
+  });
+
+  it("documents the --config alias", async () => {
+    const run = await runCli(["validate", "--help"]);
+    expect(run.code).toBe(0);
+    expect(run.stdout).toContain("--config");
   });
 
   it("prints the package version with --version", async () => {
@@ -64,6 +73,40 @@ describe("klyro — routing and help", () => {
     const run = await runCli(["validate"], { cwd: dir });
     expect(run.code).toBe(2);
     expect(run.stderr).toContain("Missing required argument");
+  });
+
+  it("rejects unknown options and extra positional arguments", async () => {
+    const dir = await makeTempDir("klyro-cli-strict-args-");
+    tempRoots.push(dir);
+    const specPath = await writeFullStackSpec(dir);
+
+    const unknown = await runCli(["validate", "--bogus", specPath]);
+    expect(unknown.code).toBe(2);
+    expect(unknown.stderr).toContain("Unknown option");
+
+    const extra = await runCli(["validate", specPath, "another.yaml"]);
+    expect(extra.code).toBe(2);
+    expect(extra.stderr).toContain("Unexpected extra positional argument");
+  });
+
+  it("accepts --config in either spelling and rejects conflicting paths", async () => {
+    const dir = await makeTempDir("klyro-cli-config-alias-");
+    tempRoots.push(dir);
+    const specPath = await writeFullStackSpec(dir);
+
+    for (const args of [
+      ["validate", "--config", specPath],
+      ["validate", `--config=${specPath}`],
+      ["validate", specPath, "--config", specPath],
+    ]) {
+      const run = await runCli(args);
+      expect(run.code).toBe(0);
+      expect(run.stdout).toContain('"personal-agent" is valid');
+    }
+
+    const conflict = await runCli(["validate", specPath, "--config", `${specPath}.other`]);
+    expect(conflict.code).toBe(2);
+    expect(conflict.stderr).toContain("--config disagree");
   });
 });
 

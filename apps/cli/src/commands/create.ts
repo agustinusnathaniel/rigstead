@@ -1,30 +1,30 @@
 /**
  * `klyro create [dir]` (US-01): guided or flag-driven creation of a portable
- * `klyro.yaml`. Both flows produce the same {@link CreateSelections} plain
- * data, decode it through THE canonical decoder, resolve it against the
- * curated catalog, and only then write the single spec file through the safe
- * artifact writer — unsupported combinations therefore fail BEFORE any write.
+ * `klyro.yaml` and its deployment project. Both flows produce the same
+ * {@link CreateSelections} plain data, decode it through THE canonical
+ * decoder, resolve and render it through the complete generation workflow,
+ * and only then write one preflighted artifact set — unsupported combinations
+ * therefore fail BEFORE any write.
  *
  * Terminal contract:
  * - prompts run only when stdin is a TTY and required flags are missing;
  * - a non-TTY run with missing required flags fails fast with usage guidance
  *   (never hangs, US-02);
  * - cancellation maps to exit 130 with nothing written;
- * - an existing klyro.yaml is replaced only after an interactive confirm or
- *   an explicit `--yes`.
+ * - an existing project is replaced only after an interactive confirm or an
+ *   explicit `--yes`; the confirmation states that every conflicting output
+ *   artifact is covered by that policy.
  */
 import { Effect } from "effect";
 import { defineCommand } from "citty";
-import { fileWriteErrorFrom, exitCodeFor } from "@klyro/platform-node/app/errors";
-import { resolveValidatedSpec } from "@klyro/platform-node/app/shell";
+import { exitCodeFor } from "@klyro/platform-node/app/errors";
 import {
-  writeArtifacts,
-  type WrittenArtifact,
-} from "@klyro/platform-node/filesystem/artifact-writer";
+  runComposeGenerationFromSpecWorkflow,
+  type GeneratedProject,
+} from "@klyro/platform-node/app/shell";
 import { FileSystem } from "@klyro/platform-node/filesystem/service";
 import { PlanInspectionError } from "@klyro/platform-node/filesystem/errors";
-import { serializeStackSpecYaml } from "@klyro/platform-node/yaml/stringify-stack-spec";
-import { cliCatalog } from "#app/context.ts";
+import { cliCatalog, curatedComposeProfile } from "#app/context.ts";
 import { runAppEffect } from "#app/run.ts";
 import { UsageError } from "#app/usage.ts";
 import { nodeUi, type Ui } from "#app/ui.ts";
@@ -122,7 +122,9 @@ export async function executeCreate(
       policy = "force";
     } else if (interactive) {
       const answer = await io.confirm({
-        message: `"${specPath}" already exists. Overwrite it?`,
+        message:
+          `"${specPath}" already exists. Replace it and any other conflicting ` +
+          "generated project files?",
         initialValue: false,
       });
       if (answer === CANCELLED) {
@@ -139,32 +141,22 @@ export async function executeCreate(
     // detects the conflict before writing and reports KL-FS-002.
   }
 
-  // ---- 4. resolve, then write (unsupported combos fail BEFORE writes) --
+  // ---- 4. complete generation, then write (all stages before writes) -----
   const outcome = await runAppEffect(
-    Effect.gen(function* () {
-      yield* resolveValidatedSpec(spec, cliCatalog);
-      const written = yield* writeArtifacts(
-        targetDir,
-        [{ path: SPEC_FILE_NAME, content: serializeStackSpecYaml(spec) }],
-        { policy },
-      ).pipe(
-        // SEAM NORMALIZATION: raw writer op failures become typed
-        // FileWriteErrors before reaching exit-code mapping.
-        Effect.catchTag("FileSystemOpError", (error) => Effect.fail(fileWriteErrorFrom(error))),
-      );
-      return written;
+    runComposeGenerationFromSpecWorkflow(cliCatalog, curatedComposeProfile(), spec, targetDir, {
+      policy,
     }),
   );
 
   if (outcome._tag === "Failed") {
     ui.err(formatDiagnostic(outcome.error));
     if (outcome.error._tag === "OverwriteConflictError") {
-      ui.err("hint: re-run with --yes to replace the existing specification.");
+      ui.err("hint: re-run with --yes to replace conflicting generated files.");
     }
     return exitCodeFor(outcome.error);
   }
 
-  reportWritten(outcome.value, ui);
+  reportWritten(outcome.value.written, ui);
   ui.out(`Next: review the plan with \`klyro plan ${specPath}\`.`);
   return 0;
 }
@@ -192,7 +184,7 @@ function basenameOf(directory: string): string {
   return index === -1 ? trimmed : trimmed.slice(index + 1);
 }
 
-function reportWritten(written: Array<WrittenArtifact>, ui: Ui): void {
+function reportWritten(written: GeneratedProject["written"], ui: Ui): void {
   for (const artifact of written) {
     ui.out(`  ${artifact.action.padEnd(10)}${artifact.path}`);
   }
@@ -201,12 +193,13 @@ function reportWritten(written: Array<WrittenArtifact>, ui: Ui): void {
 export const createCommand = defineCommand({
   meta: {
     name: "create",
-    description: "Create a portable stack specification (klyro.yaml), interactively or from flags.",
+    description:
+      "Create a complete deployment project from a portable klyro.yaml, interactively or from flags.",
   },
   args: {
     dir: {
       type: "positional",
-      description: "Project directory to write klyro.yaml into (default: current directory)",
+      description: "Project directory to generate into (default: current directory)",
       required: false,
     },
     runtime: {
@@ -239,7 +232,8 @@ export const createCommand = defineCommand({
     },
     yes: {
       type: "boolean",
-      description: "Accept defaults and overwrite an existing klyro.yaml without prompting",
+      description:
+        "Confirm replacement of conflicting generated files without prompting; does not supply missing selections",
     },
   },
   async run(context) {

@@ -61,14 +61,14 @@ export function renderPlanHuman(data: PlanSummaryData): string {
     const ports = data.plan.ports
       .map(
         (port) =>
-          `${port.service === undefined ? "" : `${port.service}:`}${port.port}/${port.protocol}`,
+          `${port.service === undefined ? "" : `${port.service}:`}${port.host}:${port.container}/${port.protocol}`,
       )
       .join(", ");
     lines.push(`ports (${data.plan.ports.length}): ${ports}`);
   }
-  if (data.stack.warnings.length > 0) {
-    lines.push(`warnings (${data.stack.warnings.length}):`);
-    for (const warning of data.stack.warnings) {
+  if (data.plan.warnings.length > 0) {
+    lines.push(`warnings (${data.plan.warnings.length}):`);
+    for (const warning of data.plan.warnings) {
       lines.push(`  - ${warning}`);
     }
   }
@@ -106,15 +106,17 @@ export function renderPlanJson(data: PlanSummaryData): string {
     environmentVariables: data.plan.environmentReferences.map((reference) => ({
       name: reference.name,
       secret: reference.secret,
+      ...(reference.value === undefined ? {} : { value: reference.value }),
       ...(reference.consumedBy === undefined ? {} : { consumedBy: reference.consumedBy }),
     })),
     volumes: [...new Set(data.plan.volumes.map((volume) => volume.name))],
     ports: data.plan.ports.map((port) => ({
-      port: port.port,
+      host: port.host,
+      container: port.container,
       protocol: port.protocol,
       ...(port.service === undefined ? {} : { service: port.service }),
     })),
-    warnings: data.stack.warnings,
+    warnings: data.plan.warnings,
     artifacts: data.artifacts.map((artifact) => ({
       path: artifact.path,
       action: artifact.action,
