@@ -16,3 +16,4 @@ consequences, alternatives, implementation notes, and references.
 | [ADR-0001](adr-0001-no-barrel-files-explicit-subpath-exports.md)         | No barrel files; explicit subpath exports define the public API       | Accepted |
 | [ADR-0002](adr-0002-pin-provider-and-binding-literal-unions.md)          | Pin ProviderStatus and BindingKind literal unions at the schema level | Accepted |
 | [ADR-0003](adr-0003-canonical-json-in-core-yaml-at-platform-boundary.md) | Canonical JSON in core; YAML conversion at the platform boundary      | Accepted |
+| [ADR-0004](adr-0004-binding-selection-self-binding-fallback.md)          | Binding selection — external bindings win over self-binding fallbacks | Accepted |

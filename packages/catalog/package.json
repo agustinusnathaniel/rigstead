@@ -1,0 +1,30 @@
+{
+  "name": "@klyro/catalog",
+  "version": "0.1.0-alpha.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./package.json": "./package.json",
+    "./catalog": "./src/catalog.ts",
+    "./catalog-entry": "./src/catalog-entry.ts",
+    "./providers/hermes": "./src/providers/hermes.ts",
+    "./providers/mnemosyne": "./src/providers/mnemosyne.ts",
+    "./providers/openrouter": "./src/providers/openrouter.ts",
+    "./providers/telegram": "./src/providers/telegram.ts",
+    "./providers/hermes-webui": "./src/providers/hermes-webui.ts"
+  },
+  "scripts": {
+    "build": "vp pack",
+    "check": "vp check",
+    "test": "vp test"
+  },
+  "dependencies": {
+    "@klyro/core": "workspace:*",
+    "effect": "catalog:"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}
