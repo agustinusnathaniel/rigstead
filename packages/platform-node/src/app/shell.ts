@@ -9,12 +9,15 @@
  *     load spec (YAML text → plain values → canonical decode)
  *       → validate + resolve (pure core resolver)
  *         → plan (pure Compose planner → DeploymentPlan)
- *           → render (pure renderer → complete ArtifactSet)
+ *           → render (pure renderer + validated klyro.yaml → complete ArtifactSet)
  *             → write (safe platform writer; all-or-nothing policy checks)
  *
- * `plan`/`render` are pure functions from `@klyro/renderer-compose`; the
- * write stage uses the safe artifact writer below. Rendering always completes
- * before mutation begins, so failures never leave half-generated projects.
+ * `plan` and renderer-owned file generation are pure functions from
+ * `@klyro/renderer-compose`; the shell adds the validated source artifact
+ * byte-for-byte (or canonical text for an in-memory spec), and the write
+ * stage uses the safe artifact writer below. Rendering always
+ * completes before mutation begins, so failures never leave half-generated
+ * projects.
  *
  * Every failure is a member of the typed application error union (`AppError`
  * in `@klyro/platform-node/app/errors`) carrying a stable diagnostic code
@@ -31,10 +34,15 @@ import type { ResolvedStack } from "@klyro/core/schema/resolved-stack";
 import type { StackSpec } from "@klyro/core/schema/stack-spec";
 import { resolveStack } from "@klyro/core/resolve";
 import { createDeploymentPlan } from "@klyro/renderer-compose/plan/create-deployment-plan";
-import { renderArtifacts } from "@klyro/renderer-compose/render/render-artifacts";
-import type { ComposeDeploymentProfile } from "@klyro/renderer-compose/model/profile";
 import {
-  loadStackSpec,
+  renderArtifacts,
+  renderTextArtifact,
+} from "@klyro/renderer-compose/render/render-artifacts";
+import type { ComposeDeploymentProfile } from "@klyro/renderer-compose/model/profile";
+import { serializeStackSpecYaml } from "#yaml/stringify-stack-spec.ts";
+import {
+  loadStackSpecDocument,
+  type LoadedStackSpec,
   type ConfigDecodeError,
   type YamlParseError,
 } from "#yaml/load-stack-spec.ts";
@@ -112,6 +120,9 @@ export const resolveValidatedSpec = (
  */
 export interface StackPipeline {
   readonly loadSpec: (configPath: string) => Effect.Effect<StackSpec, LoadSpecError, FileSystem>;
+  readonly loadSpecDocument: (
+    configPath: string,
+  ) => Effect.Effect<LoadedStackSpec, LoadSpecError, FileSystem>;
   readonly resolve: (spec: StackSpec) => Effect.Effect<ResolvedStack, ResolveError>;
   readonly generate?: GenerateStages | undefined;
 }
@@ -119,7 +130,11 @@ export interface StackPipeline {
 /** Plan → render → write stages over an injected deployment profile. */
 export interface GenerateStages {
   readonly plan: (stack: ResolvedStack) => Effect.Effect<DeploymentPlan, PlanFailedError>;
-  readonly render: (plan: DeploymentPlan) => Effect.Effect<ArtifactSet, RenderFailedError>;
+  readonly render: (
+    plan: DeploymentPlan,
+    spec: StackSpec,
+    sourceText?: string,
+  ) => Effect.Effect<ArtifactSet, RenderFailedError>;
   /**
    * Apply a COMPLETE ArtifactSet under an explicit overwrite policy.
    * Failures are normalized app errors only — no raw op errors escape.
@@ -143,13 +158,16 @@ export function defaultPipeline(
   catalog: StackCatalog,
   options: { readonly profile?: ComposeDeploymentProfile } = {},
 ): StackPipeline {
+  const loadDocument = (configPath: string) =>
+    loadStackSpecDocument(configPath).pipe(
+      Effect.catchTag("FileSystemOpError", (error) => Effect.fail(configReadErrorFrom(error))),
+    );
   return {
+    loadSpecDocument: loadDocument,
     loadSpec: (configPath) =>
       // Only low-level read failures become ConfigReadError; parse and decode
       // failures pass through with their own stable codes.
-      loadStackSpec(configPath).pipe(
-        Effect.catchTag("FileSystemOpError", (error) => Effect.fail(configReadErrorFrom(error))),
-      ),
+      Effect.map(loadDocument(configPath), (document) => document.spec),
     resolve: (spec) => resolveValidatedSpec(spec, catalog),
     ...(options.profile === undefined
       ? {}
@@ -173,12 +191,29 @@ export function composeGenerateStages(profile: ComposeDeploymentProfile): Genera
           ? Effect.fail(new PlanFailedError(planned.failure))
           : Effect.succeed(planned.success);
       }),
-    render: (plan) =>
+    render: (plan, spec, sourceText) =>
       Effect.suspend(() => {
         const rendered = renderArtifacts(plan);
-        return rendered._tag === "Failure"
-          ? Effect.fail(new RenderFailedError(rendered.failure))
-          : Effect.succeed(rendered.success);
+        if (rendered._tag === "Failure") {
+          return Effect.fail(new RenderFailedError(rendered.failure));
+        }
+        const source = renderTextArtifact("klyro.yaml", sourceText ?? serializeStackSpecYaml(spec));
+        if (source._tag === "Failure") {
+          return Effect.fail(new RenderFailedError(source.failure));
+        }
+        if (rendered.success.artifacts.some((artifact) => artifact.path === "klyro.yaml")) {
+          return Effect.fail(
+            new RenderFailedError({
+              _tag: "RenderError",
+              code: "KL-RND-001",
+              subject: "klyro.yaml",
+              message: 'Duplicate artifact path "klyro.yaml" while assembling the artifact set.',
+            }),
+          );
+        }
+        return Effect.succeed({
+          artifacts: [source.success, ...rendered.success.artifacts],
+        });
       }),
     write: (projectRoot, artifacts, options) =>
       // SEAM NORMALIZATION: every low-level FileSystemOpError raised while
@@ -225,10 +260,30 @@ export const runGenerateWorkflow = (
   options: { readonly policy?: OverwritePolicy } = {},
 ): Effect.Effect<GeneratedProject, GenerateWorkflowError, FileSystem> =>
   Effect.gen(function* () {
-    const spec = yield* pipeline.loadSpec(configPath);
+    const document = yield* pipeline.loadSpecDocument(configPath);
+    return yield* runGenerateWorkflowFromSpec(pipeline, document.spec, projectRoot, {
+      ...options,
+      sourceText: document.sourceText,
+    });
+  });
+
+/**
+ * Execute plan → render → write for an already decoded specification. This is
+ * the workflow seam used by `create`: its canonical source document has not
+ * been written yet, so loading it from disk would require a premature partial
+ * write. The full ArtifactSet (including `klyro.yaml`) is assembled before
+ * the writer performs any preflight or mutation.
+ */
+export const runGenerateWorkflowFromSpec = (
+  pipeline: StackPipeline & { readonly generate: GenerateStages },
+  spec: StackSpec,
+  projectRoot: string,
+  options: { readonly policy?: OverwritePolicy; readonly sourceText?: string } = {},
+): Effect.Effect<GeneratedProject, ResolveError | GenerateStageError, FileSystem> =>
+  Effect.gen(function* () {
     const stack = yield* pipeline.resolve(spec);
     const plan = yield* pipeline.generate.plan(stack);
-    const artifacts = yield* pipeline.generate.render(plan);
+    const artifacts = yield* pipeline.generate.render(plan, spec, options.sourceText);
     const written = yield* pipeline.generate.write(projectRoot, artifacts, options);
     return { stack, plan, artifacts, written };
   });
@@ -256,4 +311,19 @@ export const runComposeGenerationWorkflow = (
     generate: composeGenerateStages(profile),
   };
   return runGenerateWorkflow(pipeline, configPath, projectRoot, options);
+};
+
+/** Convenience entry point for generation from an already decoded spec. */
+export const runComposeGenerationFromSpecWorkflow = (
+  catalog: StackCatalog,
+  profile: ComposeDeploymentProfile,
+  spec: StackSpec,
+  projectRoot: string,
+  options: { readonly policy?: OverwritePolicy } = {},
+): Effect.Effect<GeneratedProject, ResolveError | GenerateStageError, FileSystem> => {
+  const pipeline: StackPipeline & { readonly generate: GenerateStages } = {
+    ...defaultPipeline(catalog),
+    generate: composeGenerateStages(profile),
+  };
+  return runGenerateWorkflowFromSpec(pipeline, spec, projectRoot, options);
 };

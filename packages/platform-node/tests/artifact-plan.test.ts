@@ -172,6 +172,8 @@ describe("planArtifactManifest — read-only inspection", () => {
     expect(entries[0]?.owned).toBe(false);
     expect(entries[0]?.diff).toContain("-user edits\n+generated\n");
     expect(entries[1]?.action).toBe("skip");
+    // A byte-identical file is still foreign when it lacks Klyro's marker.
+    expect(entries[1]?.owned).toBe(false);
     expect(entries[1]?.diff).toBe("");
 
     await rm(nodePath.dirname(root), { recursive: true, force: true });

@@ -60,6 +60,36 @@ export const ensureContainedPath = (
     const containment = resolveWithinRoot(root, relativePath);
     if (Result.isFailure(containment)) return yield* Effect.fail(containment.failure);
 
+    // The selected project root is itself part of the containment boundary.
+    // Walk its existing ancestors first: checking only `<root>/<artifact>`
+    // misses a symlinked root (or a symlinked parent of a not-yet-created
+    // root), and mkdir -p would then follow that link during the write.
+    const rootSegments = root.split("/");
+    let rootCurrent = root.startsWith("/") ? "/" : "";
+    for (const segment of rootSegments) {
+      if (segment.length === 0 || segment === ".") continue;
+      rootCurrent =
+        rootCurrent === ""
+          ? segment
+          : rootCurrent === "/"
+            ? `/${segment}`
+            : `${rootCurrent}/${segment}`;
+      const rootKind = yield* fs.pathKind(rootCurrent);
+      if (rootKind === "symlink") {
+        return yield* Effect.fail(
+          new UnsafeOutputPathError({
+            path: root,
+            message:
+              `Project root "${root}" traverses symlink "${rootCurrent}", which may point ` +
+              "outside the selected project root.",
+          }),
+        );
+      }
+      // Once an ancestor is missing, every later component is also missing;
+      // missing directories are safe to create during the write.
+      if (rootKind === "missing") break;
+    }
+
     // Walk every path component between the root and the target; a symlink
     // anywhere along the way could escape the project root.
     const segments = relativePath.split("/");
