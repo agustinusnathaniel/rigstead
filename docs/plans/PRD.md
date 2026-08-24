@@ -1443,6 +1443,7 @@ Before v0.1 release, documentation must include:
 - Effect and Vite+ beta-upgrade procedures,
 - package publishing procedure,
 - decision log,
+- implementation-level ADRs live in `docs/adr/` and follow the front-matter template there,
 - limitations and non-goals.
 
 ---
