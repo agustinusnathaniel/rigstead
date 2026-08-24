@@ -8,7 +8,7 @@ Klyro is not required after generation.
 
 ## Services
 
-- `hermes` — image `ghcr.io/klyro/hermes:v0.1.0`
+- `hermes` — image `nousresearch/hermes-agent:v2026.8.18@sha256:22e37bb4ed1b0f50cb6bd991dca7ecacd6c9f29df9b4a20fc989d32bc763ccf6`
 
 ## Quick start
 
@@ -17,11 +17,19 @@ Klyro is not required after generation.
        cp .env.example .env
 
 2. Fill in every required variable listed below.
-3. Start the stack:
+3. Validate the resolved Compose project:
+
+       docker compose config
+
+4. Start the stack:
 
        docker compose up -d
 
-4. Stop it again:
+5. Follow startup and integration logs:
+
+       docker compose logs -f
+
+6. Stop it again:
 
        docker compose down
 
@@ -31,15 +39,23 @@ No environment variables are required.
 
 ## Persistence
 
-- `hermes-data` mounted at `/data` in `hermes`
+- `hermes-data` mounted at `/opt/data` in `hermes`
 
-## Published ports
+Integration configuration under `config/` is part of the generated project.
 
-- `hermes` publishes 8080/tcp
+## Operator notes
+
+- Hermes configuration, credentials, sessions, skills, and memory live on the hermes-data volume. Back it up; deleting the volume permanently removes agent state.
+- Hermes stores configuration, sessions, credentials, skills, and built-in memory on the hermes-data volume; deleting that volume permanently removes agent state.
 
 ## Regenerating
 
 Files marked as managed (compose.yaml, .env.example, .gitignore, this README, and
-generated files under config/) are owned by Klyro: re-run `klyro generate` with your
-`klyro.yaml` to refresh them. Manual edits inside those files may be overwritten;
-anything else in the directory is never touched.
+generated files under config/) are owned by Klyro. The `klyro.yaml` file is the
+portable source document and remains user-owned, so it intentionally has no managed
+marker. Review changes first with `klyro plan klyro.yaml --out .`, then use
+`klyro generate klyro.yaml --out . --overwrite-owned` to refresh managed files.
+If the destination `klyro.yaml` differs from the source (for example, the source
+lives elsewhere), use `--force` explicitly; this replaces every conflicting planned
+file. Manual edits inside managed files may be overwritten; unrelated files are never
+touched.

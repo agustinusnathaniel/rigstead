@@ -55,6 +55,8 @@ export interface ComposeVolumeMount {
 export interface ComposeServiceModel {
   readonly name: string;
   readonly image: string;
+  readonly command?: ReadonlyArray<string>;
+  readonly restart?: "no" | "always" | "on-failure" | "unless-stopped";
   readonly environment: ReadonlyArray<ComposeEnvironmentReference>;
   readonly ports: ReadonlyArray<ComposePortPublish>;
   readonly volumeMounts: ReadonlyArray<ComposeVolumeMount>;
@@ -103,6 +105,12 @@ function buildComposeObject(model: ComposeDocumentModel): Record<string, unknown
   const services: Record<string, unknown> = {};
   for (const service of model.services) {
     const entry: Record<string, unknown> = { image: service.image };
+    if (service.command !== undefined) {
+      entry.command = [...service.command];
+    }
+    if (service.restart !== undefined) {
+      entry.restart = service.restart;
+    }
     if (service.environment.length > 0) {
       const environment: Record<string, string> = {};
       for (const reference of service.environment) {

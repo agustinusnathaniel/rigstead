@@ -48,7 +48,7 @@ describe("renderArtifacts — determinism", () => {
       ".env.example",
       ".gitignore",
       "README.md",
-      "config/integrations/hermes-webui/config.yaml",
+      "config/hermes/config.yaml",
     ]);
   });
 });
@@ -88,10 +88,20 @@ describe("renderArtifacts — secret discipline", () => {
     if (!compose) return;
     expect(compose.content).toContain("OPENROUTER_API_KEY: ${OPENROUTER_API_KEY}");
     expect(compose.content).toContain("TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN}");
-    // Every compose environment value is a pure ${NAME} interpolation.
+    expect(compose.content).toContain('HERMES_DASHBOARD: "1"');
+    expect(compose.content).toContain('MNEMOSYNE_HOST_LLM_ENABLED: "true"');
+    // Every user-supplied environment value is a pure ${NAME}
+    // interpolation; curated non-secret literals are pinned separately.
     for (const line of compose.content.split("\n")) {
       const match = /^\s+([A-Z][A-Z0-9_]*): (.+)$/.exec(line);
-      if (match) {
+      if (
+        match &&
+        match[1] !== "HERMES_DASHBOARD" &&
+        match[1] !== "HERMES_DASHBOARD_HOST" &&
+        match[1] !== "API_SERVER_ENABLED" &&
+        match[1] !== "API_SERVER_HOST" &&
+        !match[1].startsWith("MNEMOSYNE_")
+      ) {
         expect(match[2]).toBe(`\${${match[1]}}`);
       }
     }
@@ -103,7 +113,10 @@ describe("renderArtifacts — secret discipline", () => {
     if (!envExample) return;
     expect(envExample.content).toContain("OPENROUTER_API_KEY=");
     expect(envExample.content).toContain("# SECRET — required by hermes");
-    expect(envExample.content).toContain("# Consumed by mnemosyne.");
+    expect(envExample.content).toContain("TELEGRAM_ALLOWED_USERS=");
+    expect(envExample.content).toContain("HERMES_DASHBOARD_BASIC_AUTH_USERNAME=");
+    expect(envExample.content).not.toContain("HERMES_DASHBOARD=");
+    expect(envExample.content).not.toContain("MNEMOSYNE_HOST_LLM_ENABLED=");
     // Every value position stays empty.
     for (const line of envExample.content.split("\n")) {
       if (/^[A-Z][A-Z0-9_]*=/.test(line)) {

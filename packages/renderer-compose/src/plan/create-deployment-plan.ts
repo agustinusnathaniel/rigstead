@@ -47,6 +47,7 @@ import { ArtifactPath, ContainerPath, type ProviderId } from "@klyro/core/schema
 import { decodeUnknownResult, formatIssueMessage } from "@klyro/core/schema/parse";
 import {
   type ComposeDeploymentProfile,
+  type ProviderDeploymentProfile,
   type ServicePortProfile,
   profileEntryFor,
 } from "#model/profile.ts";
@@ -60,7 +61,8 @@ export type PlanErrorCode =
   | "KL-PLN-003"
   | "KL-PLN-004"
   | "KL-PLN-005"
-  | "KL-PLN-006";
+  | "KL-PLN-006"
+  | "KL-PLN-007";
 
 /** A single typed planning failure (PRD representative error: PlanError). */
 export interface PlanError {
@@ -122,6 +124,23 @@ const bindingProvider = (binding: ChosenBinding): ProviderId => binding.integrat
 const primaryServiceOf = (binding: ChosenBinding): string | undefined =>
   binding.contributes?.services?.[0];
 
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+
+/** Deterministic recursive merge for co-located native provider configuration. */
+const mergeConfiguration = (
+  base: Record<string, unknown>,
+  contribution: Record<string, unknown>,
+): Record<string, unknown> => {
+  const merged: Record<string, unknown> = { ...base };
+  for (const [key, value] of Object.entries(contribution)) {
+    const existing = merged[key];
+    merged[key] =
+      isRecord(existing) && isRecord(value) ? mergeConfiguration(existing, value) : value;
+  }
+  return merged;
+};
+
 /**
  * Normalize a bind-mount source into a project-relative artifact path:
  * compose volume syntax keeps the leading `./` (required so Compose reads it
@@ -175,6 +194,14 @@ export function createDeploymentPlan(
   const serviceNames = new Set<string>();
   /** provider id -> its service name (first service wins attribution). */
   const providerServices = new Map<string, string>();
+  /** Providers in deterministic deployment-overlay order. */
+  const deploymentProviders: Array<ProviderId> = [];
+
+  const associateProvider = (provider: ProviderId, service: string): void => {
+    if (providerServices.has(provider)) return;
+    providerServices.set(provider, service);
+    deploymentProviders.push(provider);
+  };
 
   const addService = (provider: ProviderId): Result.Result<void, PlanError> => {
     if (providerServices.has(provider)) return Result.succeed(undefined);
@@ -191,9 +218,7 @@ export function createDeploymentPlan(
       serviceNames.add(entry.service);
       services.push({ name: entry.service, provider });
     }
-    if (!providerServices.has(provider)) {
-      providerServices.set(provider, entry.service);
-    }
+    associateProvider(provider, entry.service);
     return Result.succeed(undefined);
   };
 
@@ -202,7 +227,6 @@ export function createDeploymentPlan(
 
   for (const binding of stack.chosenBindings) {
     for (const serviceName of binding.contributes?.services ?? []) {
-      if (serviceNames.has(serviceName)) continue;
       const provider = bindingProvider(binding);
       const entry = profileEntryFor(profile, provider);
       if (entry === undefined) {
@@ -213,11 +237,18 @@ export function createDeploymentPlan(
             `"${provider}", which has no Compose deployment profile entry.`,
         );
       }
+      if (entry.service !== serviceName) {
+        return fail(
+          "KL-PLN-002",
+          provider,
+          `Binding "${binding.bindingId}" contributes service "${serviceName}", but its ` +
+            `deployment profile declares "${entry.service}".`,
+        );
+      }
+      associateProvider(provider, serviceName);
+      if (serviceNames.has(serviceName)) continue;
       serviceNames.add(serviceName);
       services.push({ name: serviceName, provider });
-      if (!providerServices.has(provider)) {
-        providerServices.set(provider, serviceName);
-      }
     }
   }
 
@@ -230,9 +261,17 @@ export function createDeploymentPlan(
 
   // Images: curated profile entry first, binding-contributed configuration as
   // documented fallback, then fail loudly (an imageless service is invalid).
+  const profilesForService = (serviceName: string): Array<ProviderDeploymentProfile> =>
+    deploymentProviders.flatMap((provider) => {
+      if (providerServices.get(provider) !== serviceName) return [];
+      const entry = profileEntryFor(profile, provider);
+      return entry === undefined ? [] : [entry];
+    });
+
   const logicalServices: Array<LogicalService> = [];
   for (const service of services) {
-    let image = profileEntryFor(profile, service.provider)?.image;
+    const baseProfile = profileEntryFor(profile, service.provider);
+    let image = baseProfile?.image;
     if (image === undefined) {
       const configured = stack.normalizedConfiguration[service.provider]?.image;
       image = typeof configured === "string" ? configured : undefined;
@@ -245,32 +284,170 @@ export function createDeploymentPlan(
           "no profile entry image and no image in normalized configuration.",
       );
     }
-    logicalServices.push({ name: service.name, provider: service.provider, image });
+    const overrides = profilesForService(service.name)
+      .map((entry) => entry.commandOverride)
+      .filter((command): command is ReadonlyArray<string> => command !== undefined);
+    if (overrides.length > 1) {
+      return fail(
+        "KL-PLN-007",
+        service.name,
+        `Service "${service.name}" received more than one native command override; ` +
+          "the selected integrations cannot safely share one process.",
+      );
+    }
+    const command = overrides[0] ?? baseProfile?.command;
+    logicalServices.push({
+      name: service.name,
+      provider: service.provider,
+      image,
+      ...(command === undefined ? {} : { command: [...command] }),
+      ...(baseProfile?.restart === undefined ? {} : { restart: baseProfile.restart }),
+    });
   }
 
-  // Ports: published host ports from the profile, in service order.
-  const ports: Array<PortMapping> = logicalServices.flatMap((service) => {
-    const entry = profileEntryFor(profile, service.provider);
-    return (entry?.ports ?? [])
-      .filter(
-        (port): port is ServicePortProfile & { readonly host: number } => port.host !== undefined,
-      )
-      .map((port) => ({
-        service: service.name,
-        port: port.host,
-        protocol: port.protocol ?? ("tcp" as const),
-      }));
-  });
+  // Ports: published host/container pairs from every profile attached to the
+  // service. Native integrations (for example Hermes' dashboard) can expose
+  // a port without inventing a second container.
+  const ports: Array<PortMapping> = [];
+  const seenPorts = new Set<string>();
+  for (const service of logicalServices) {
+    for (const entry of profilesForService(service.name)) {
+      for (const port of (entry.ports ?? []).filter(
+        (candidate): candidate is ServicePortProfile & { readonly host: number } =>
+          candidate.host !== undefined,
+      )) {
+        const protocol = port.protocol ?? ("tcp" as const);
+        const identity = `${service.name}\u0000${port.host}\u0000${port.container}\u0000${protocol}`;
+        if (seenPorts.has(identity)) continue;
+        seenPorts.add(identity);
+        ports.push({
+          service: service.name,
+          host: port.host,
+          container: port.container,
+          protocol,
+        });
+      }
+    }
+  }
 
   // Mounts and bind-mount configuration documents, in binding claim order.
   const volumes: Array<VolumeSpec> = [];
   const seenMounts = new Set<string>();
   const configurationDocuments: Array<ConfigurationDocument> = [];
   const seenConfigPaths = new Set<string>();
+
+  const addMount = (
+    owner: string,
+    source: string,
+    target: string,
+    readOnly: boolean | undefined,
+    context: string,
+  ): Result.Result<void, PlanError> => {
+    const identity = `${owner}\u0000${source}\u0000${target}`;
+    if (seenMounts.has(identity)) return Result.succeed(undefined);
+    const mountPoint = planContainerPath(target, context);
+    if (Result.isFailure(mountPoint)) return Result.fail(mountPoint.failure);
+    seenMounts.add(identity);
+    volumes.push({
+      name: source,
+      mountPoint: mountPoint.success,
+      service: owner,
+      ...(readOnly === undefined ? {} : { readOnly }),
+    });
+    return Result.succeed(undefined);
+  };
+
+  const configurationForService = (serviceName: string): Record<string, unknown> => {
+    let content: Record<string, unknown> = {};
+    for (const entry of profilesForService(serviceName)) {
+      const defaults = entry.configuration?.defaults;
+      if (defaults !== undefined) {
+        content = mergeConfiguration(content, { ...defaults });
+      }
+    }
+    for (const provider of deploymentProviders) {
+      if (providerServices.get(provider) !== serviceName) continue;
+      const record = stack.normalizedConfiguration[provider];
+      if (!isRecord(record)) continue;
+      content = mergeConfiguration(
+        content,
+        Object.fromEntries(Object.entries(record).filter(([key]) => key !== "image")),
+      );
+    }
+    if (serviceName === logicalServices[0]?.name && stack.model !== undefined) {
+      content = mergeConfiguration(content, {
+        model: {
+          provider: stack.model.provider,
+          default: stack.model.model,
+        },
+      });
+    }
+    return content;
+  };
+
+  // Deployment-profile mounts/configuration apply even when a provider is a
+  // native feature of an existing service rather than a separate container.
+  for (const service of logicalServices) {
+    for (const entry of profilesForService(service.name)) {
+      for (const mount of entry.mounts ?? []) {
+        const mounted = addMount(
+          service.name,
+          mount.source,
+          mount.target,
+          mount.readOnly,
+          `deployment profile for provider "${entry.provider}"`,
+        );
+        if (Result.isFailure(mounted)) return Result.fail(mounted.failure);
+      }
+      const configuration = entry.configuration;
+      if (configuration === undefined) continue;
+      if (configuration.format !== "yaml") {
+        return fail(
+          "KL-PLN-005",
+          entry.provider,
+          `Deployment profile configuration for "${entry.provider}" uses unsupported ` +
+            `format "${configuration.format}".`,
+        );
+      }
+      const documentPath = planArtifactPath(toArtifactPath(configuration.path));
+      if (Result.isFailure(documentPath)) return Result.fail(documentPath.failure);
+      const source = configuration.path.startsWith("./")
+        ? configuration.path
+        : `./${configuration.path}`;
+      const mounted = addMount(
+        service.name,
+        source,
+        configuration.target,
+        configuration.readOnly,
+        `configuration for provider "${entry.provider}"`,
+      );
+      if (Result.isFailure(mounted)) return Result.fail(mounted.failure);
+      if (seenConfigPaths.has(documentPath.success)) continue;
+      const content = configurationForService(service.name);
+      if (Object.keys(content).length === 0) {
+        return fail(
+          "KL-PLN-005",
+          entry.provider,
+          `Deployment profile for "${entry.provider}" requires configuration at ` +
+            `"${documentPath.success}", but the resolved service contributes no content.`,
+        );
+      }
+      seenConfigPaths.add(documentPath.success);
+      configurationDocuments.push({
+        path: documentPath.success,
+        format: "yaml",
+        content: `${managedFileHeader("#")}\n\n${serializeConfigurationDocument(content)}`,
+      });
+    }
+  }
+
+  const ownerOf = (binding: ChosenBinding): string | undefined =>
+    primaryServiceOf(binding) ?? providerServices.get(binding.integration);
+
   for (const binding of stack.chosenBindings) {
     const mounts = binding.contributes?.mounts ?? [];
     if (mounts.length === 0) continue;
-    const owner = primaryServiceOf(binding);
+    const owner = ownerOf(binding);
     if (owner === undefined) {
       return fail(
         "KL-PLN-004",
@@ -279,17 +456,14 @@ export function createDeploymentPlan(
       );
     }
     for (const mount of mounts) {
-      const identity = `${owner}\u0000${mount.source}\u0000${mount.target}`;
-      if (seenMounts.has(identity)) continue;
-      seenMounts.add(identity);
-      const mountPoint = planContainerPath(mount.target, `binding "${binding.bindingId}"`);
-      if (Result.isFailure(mountPoint)) return Result.fail(mountPoint.failure);
-      volumes.push({
-        name: mount.source,
-        mountPoint: mountPoint.success,
-        service: owner,
-        ...(mount.readOnly === undefined ? {} : { readOnly: mount.readOnly }),
-      });
+      const mounted = addMount(
+        owner,
+        mount.source,
+        mount.target,
+        mount.readOnly,
+        `binding "${binding.bindingId}"`,
+      );
+      if (Result.isFailure(mounted)) return Result.fail(mounted.failure);
 
       // A ./config bind mount carries the integration's runtime-facing
       // configuration into the generated project (Generated Project tree).
@@ -324,7 +498,7 @@ export function createDeploymentPlan(
   // non-secret binding requirements in claim order.
   const secretOwners = new Map<string, string>();
   for (const binding of stack.chosenBindings) {
-    const owner = primaryServiceOf(binding);
+    const owner = ownerOf(binding);
     if (owner === undefined) continue;
     for (const requirement of binding.contributes?.environmentRequirements ?? []) {
       if (requirement.secret === true && !secretOwners.has(requirement.name)) {
@@ -347,12 +521,27 @@ export function createDeploymentPlan(
     for (const requirement of binding.contributes?.environmentRequirements ?? []) {
       if (requirement.secret === true || seenEnv.has(requirement.name)) continue;
       seenEnv.add(requirement.name);
-      const owner = primaryServiceOf(binding);
+      const owner = ownerOf(binding);
       environmentReferences.push({
         name: requirement.name,
         secret: false,
         ...(owner === undefined ? {} : { consumedBy: owner }),
       });
+    }
+  }
+
+  for (const service of logicalServices) {
+    for (const entry of profilesForService(service.name)) {
+      for (const fixed of entry.environment ?? []) {
+        if (seenEnv.has(fixed.name)) continue;
+        seenEnv.add(fixed.name);
+        environmentReferences.push({
+          name: fixed.name as EnvironmentReference["name"],
+          secret: false,
+          value: fixed.value,
+          consumedBy: service.name,
+        });
+      }
     }
   }
 
@@ -362,7 +551,7 @@ export function createDeploymentPlan(
   for (const binding of stack.chosenBindings) {
     const dependencies = binding.contributes?.dependencies ?? [];
     if (dependencies.length === 0) continue;
-    const declarer = primaryServiceOf(binding);
+    const declarer = ownerOf(binding);
     if (declarer === undefined) {
       return fail(
         "KL-PLN-004",
@@ -381,6 +570,7 @@ export function createDeploymentPlan(
             "no service in this plan.",
         );
       }
+      if (declarer === target) continue;
       const identity = `${declarer}\u0000${target}`;
       if (seenRelationships.has(identity)) continue;
       seenRelationships.add(identity);
@@ -388,8 +578,13 @@ export function createDeploymentPlan(
     }
   }
 
-  // Artifact intents mirror exactly what the renderer emits, in emission order.
+  // Artifact intents cover the complete generated project in emission order.
+  // The application shell supplies the validated source document; the
+  // Compose renderer realizes the remaining deployment artifacts.
   const artifactIntents: Array<ArtifactIntent> = [];
+  const sourcePath = planArtifactPath("klyro.yaml");
+  if (Result.isFailure(sourcePath)) return Result.fail(sourcePath.failure);
+  artifactIntents.push({ path: sourcePath.success, generator: "application-shell" });
   for (const staticPath of ["compose.yaml", ".env.example", ".gitignore", "README.md"]) {
     const validated = planArtifactPath(staticPath);
     if (Result.isFailure(validated)) return Result.fail(validated.failure);
@@ -399,7 +594,21 @@ export function createDeploymentPlan(
     artifactIntents.push({ path: document.path, generator: "renderer-compose" });
   }
 
-  return Result.succeed({
+  const warnings: Array<string> = [];
+  const seenWarnings = new Set<string>();
+  const addWarning = (warning: string): void => {
+    if (seenWarnings.has(warning)) return;
+    seenWarnings.add(warning);
+    warnings.push(warning);
+  };
+  for (const service of logicalServices) {
+    for (const entry of profilesForService(service.name)) {
+      for (const note of entry.operationalNotes ?? []) addWarning(note);
+    }
+  }
+  for (const warning of stack.warnings) addWarning(warning);
+
+  const decodedPlan = decodeUnknownResult(DeploymentPlan)({
     stackName: stack.stackName,
     logicalServices,
     configurationDocuments,
@@ -409,5 +618,15 @@ export function createDeploymentPlan(
     ports,
     startupRelationships,
     artifactIntents,
+    warnings,
   });
+  if (Result.isFailure(decodedPlan)) {
+    return fail(
+      "KL-PLN-006",
+      stack.stackName,
+      `Deployment facts for stack "${stack.stackName}" produced an invalid plan ` +
+        `(${formatIssueMessage(decodedPlan.failure)}).`,
+    );
+  }
+  return Result.succeed(decodedPlan.success);
 }

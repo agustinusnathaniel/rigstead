@@ -85,6 +85,30 @@ export function decodeBase64Text(encoded: string): string {
   return new TextDecoder().decode(new Uint8Array(bytes));
 }
 
+/**
+ * Encode one generated text file through the canonical artifact schema.
+ *
+ * Application workflows use this for source artifacts that are not derived
+ * from a deployment plan (for example, the portable `klyro.yaml`). Keeping
+ * the conversion here means every ArtifactSet member follows the same
+ * environment-free UTF-8/base64 contract as renderer-owned files.
+ */
+export function renderTextArtifact(
+  path: string,
+  content: string,
+): Result.Result<Artifact, RenderError> {
+  const artifact = decodeArtifactValue({ path, content: encodeBase64Text(content) });
+  if (artifact._tag === "Success") return Result.succeed(artifact.success);
+  return Result.fail({
+    _tag: "RenderError",
+    code: "KL-RND-002",
+    subject: path,
+    message:
+      `Generated artifact "${path}" failed canonical validation: ` +
+      `${formatIssueMessage(artifact.failure)}`,
+  });
+}
+
 /* ------------------------------------------------------------------ */
 /* Per-file emitters                                                    */
 /* ------------------------------------------------------------------ */
@@ -121,14 +145,19 @@ function composeModelFor(plan: DeploymentPlan): Result.Result<ComposeDocumentMod
     services.push({
       name: service.name,
       image: service.image,
+      ...(service.command === undefined ? {} : { command: service.command }),
+      ...(service.restart === undefined ? {} : { restart: service.restart }),
       environment: plan.environmentReferences
         .filter((reference) => reference.consumedBy === service.name)
-        .map((reference) => ({ name: reference.name, reference: `\${${reference.name}}` })),
+        .map((reference) => ({
+          name: reference.name,
+          reference: reference.value ?? `\${${reference.name}}`,
+        })),
       ports: plan.ports
         .filter((port) => port.service === service.name)
         .map((port) => ({
-          host: port.port,
-          container: port.port,
+          host: port.host,
+          container: port.container,
           protocol: port.protocol,
         })),
       volumeMounts: plan.volumes
@@ -175,7 +204,9 @@ function envExampleFileContent(plan: DeploymentPlan): string {
   if (plan.environmentReferences.length === 0) {
     lines.push("#", "# This stack requires no environment variables.");
   }
-  for (const reference of plan.environmentReferences) {
+  for (const reference of plan.environmentReferences.filter(
+    (reference) => reference.value === undefined,
+  )) {
     lines.push("#");
     lines.push(
       reference.secret
@@ -217,20 +248,31 @@ function readmeFileContent(plan: DeploymentPlan): string {
     "       cp .env.example .env",
     "",
     "2. Fill in every required variable listed below.",
-    "3. Start the stack:",
+    "3. Validate the resolved Compose project:",
+    "",
+    "       docker compose config",
+    "",
+    "4. Start the stack:",
     "",
     "       docker compose up -d",
     "",
-    "4. Stop it again:",
+    "5. Follow startup and integration logs:",
+    "",
+    "       docker compose logs -f",
+    "",
+    "6. Stop it again:",
     "",
     "       docker compose down",
     "",
   );
-  if (plan.environmentReferences.length > 0) {
+  const requiredEnvironment = plan.environmentReferences.filter(
+    (reference) => reference.value === undefined,
+  );
+  if (requiredEnvironment.length > 0) {
     lines.push("## Configuration variables", "");
     lines.push("Secrets are referenced by name only; values stay in the ignored `.env`.");
     lines.push("");
-    for (const reference of plan.environmentReferences) {
+    for (const reference of requiredEnvironment) {
       const kind = reference.secret ? "secret" : "value";
       const consumer = reference.consumedBy ? `, used by \`${reference.consumedBy}\`` : "";
       lines.push(`- \`${reference.name}\` (${kind}${consumer})`);
@@ -256,17 +298,29 @@ function readmeFileContent(plan: DeploymentPlan): string {
   if (plan.ports.length > 0) {
     lines.push("## Published ports", "");
     for (const port of plan.ports) {
-      lines.push(`- \`${port.service ?? "unknown"}\` publishes ${port.port}/${port.protocol}`);
+      lines.push(
+        `- \`${port.service ?? "unknown"}\` publishes ${port.host}:${port.container}/${port.protocol}`,
+      );
     }
+    lines.push("");
+  }
+  if (plan.warnings.length > 0) {
+    lines.push("## Operator notes", "");
+    for (const warning of plan.warnings) lines.push(`- ${warning}`);
     lines.push("");
   }
   lines.push(
     "## Regenerating",
     "",
     "Files marked as managed (compose.yaml, .env.example, .gitignore, this README, and",
-    "generated files under config/) are owned by Klyro: re-run `klyro generate` with your",
-    "`klyro.yaml` to refresh them. Manual edits inside those files may be overwritten;",
-    "anything else in the directory is never touched.",
+    "generated files under config/) are owned by Klyro. The `klyro.yaml` file is the",
+    "portable source document and remains user-owned, so it intentionally has no managed",
+    "marker. Review changes first with `klyro plan klyro.yaml --out .`, then use",
+    "`klyro generate klyro.yaml --out . --overwrite-owned` to refresh managed files.",
+    "If the destination `klyro.yaml` differs from the source (for example, the source",
+    "lives elsewhere), use `--force` explicitly; this replaces every conflicting planned",
+    "file. Manual edits inside managed files may be overwritten; unrelated files are never",
+    "touched.",
     "",
   );
   return `${lines.join("\n")}`;
@@ -306,22 +360,8 @@ export function renderArtifacts(plan: DeploymentPlan): Result.Result<ArtifactSet
       });
     }
     seenPaths.add(entry.path);
-    // Decode through the canonical schema so every emitted artifact is
-    // guaranteed to satisfy ArtifactSet (path shape + base64 content).
-    const artifact = decodeArtifactValue({
-      path: entry.path,
-      content: encodeBase64Text(entry.content),
-    });
-    if (artifact._tag !== "Success") {
-      return Result.fail({
-        _tag: "RenderError",
-        code: "KL-RND-002",
-        subject: entry.path,
-        message:
-          `Generated artifact "${entry.path}" failed canonical validation: ` +
-          `${formatIssueMessage(artifact.failure)}`,
-      });
-    }
+    const artifact = renderTextArtifact(entry.path, entry.content);
+    if (artifact._tag === "Failure") return Result.fail(artifact.failure);
     artifacts.push(artifact.success);
   }
   return Result.succeed({ artifacts });

@@ -33,6 +33,29 @@ export interface ServicePortProfile {
   readonly protocol?: "tcp" | "udp";
 }
 
+/** A fixed, non-secret environment value supplied by deployment facts. */
+export interface ServiceEnvironmentProfile {
+  readonly name: string;
+  readonly value: string;
+}
+
+/** A static mount required by the deployed provider. */
+export interface ServiceMountProfile {
+  readonly source: string;
+  readonly target: string;
+  readonly readOnly?: boolean;
+}
+
+/** A generated configuration document mounted into the service. */
+export interface ServiceConfigurationProfile {
+  readonly path: string;
+  readonly target: string;
+  readonly format: "yaml" | "json" | "env" | "text";
+  readonly readOnly?: boolean;
+  /** Curated runtime defaults emitted before resolved provider overlays. */
+  readonly defaults?: Readonly<Record<string, unknown>>;
+}
+
 /** Deployment facts for one provider that materializes as a service. */
 export interface ProviderDeploymentProfile {
   /** Provider id this entry describes (matches `ProviderId` spellings). */
@@ -42,6 +65,14 @@ export interface ProviderDeploymentProfile {
   /** Explicit container image reference; versions are pinned per PRD policy. */
   readonly image: string;
   readonly ports?: ReadonlyArray<ServicePortProfile>;
+  readonly command?: ReadonlyArray<string>;
+  /** Integration-specific command that deliberately replaces the runtime command. */
+  readonly commandOverride?: ReadonlyArray<string>;
+  readonly restart?: "no" | "always" | "on-failure" | "unless-stopped";
+  readonly environment?: ReadonlyArray<ServiceEnvironmentProfile>;
+  readonly mounts?: ReadonlyArray<ServiceMountProfile>;
+  readonly configuration?: ServiceConfigurationProfile;
+  readonly operationalNotes?: ReadonlyArray<string>;
 }
 
 /**
