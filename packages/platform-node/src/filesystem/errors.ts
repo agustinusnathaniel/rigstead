@@ -75,3 +75,25 @@ export class FileWriteError extends Data.TaggedError("FileWriteError")<{
     });
   }
 }
+
+/**
+ * Reading on-disk state for a PREVIEW failed (`KL-FS-004`): the AD-021 plan
+ * manifest and pre-write inspections only ever look at the tree, so their
+ * raw `FileSystemOpError`s are normalized to this read-side failure instead
+ * of surfacing as low-level op errors. Exit-code category 4.
+ */
+export class PlanInspectionError extends Data.TaggedError("PlanInspectionError")<{
+  readonly code: "KL-FS-004";
+  readonly path: string;
+  readonly message: string;
+  readonly cause: unknown;
+}> {
+  constructor(options: { readonly path: string; readonly cause: unknown }) {
+    super({
+      code: "KL-FS-004",
+      path: options.path,
+      cause: options.cause,
+      message: `Could not inspect "${options.path}" to compare planned output with current files.`,
+    });
+  }
+}

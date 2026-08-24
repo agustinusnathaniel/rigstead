@@ -19,10 +19,7 @@ import type { ResolvedStack } from "@klyro/core/schema/resolved-stack";
 import type { Binding as BindingType } from "@klyro/core/schema/binding";
 import type { ProviderDescriptor as ProviderDescriptorType } from "@klyro/core/schema/provider";
 import type { StackSpec as StackSpecType } from "@klyro/core/schema/stack-spec";
-import {
-  v01ComposeDeploymentProfile,
-  type ComposeDeploymentProfile,
-} from "../src/model/profile.ts";
+import { type ComposeDeploymentProfile } from "../src/model/profile.ts";
 import { createDeploymentPlan } from "../src/plan/create-deployment-plan.ts";
 import { renderArtifacts, decodeBase64Text } from "../src/render/render-artifacts.ts";
 
@@ -236,8 +233,38 @@ export const fullStackStack = spec({
   },
 });
 
-/** Deployment profile under test: the shipped curated v0.1 profile. */
-export const fixtureProfile: ComposeDeploymentProfile = v01ComposeDeploymentProfile;
+/**
+ * Deployment profile under test: a test-owned mirror of the curated v0.1
+ * profile (the real one ships from `@klyro/catalog` per ADR-0005 IMP-003;
+ * this package's tests stay self-contained). Entries are byte-identical to
+ * the curated data so the committed goldens remain the reviewed baseline.
+ */
+export const fixtureProfile: ComposeDeploymentProfile = {
+  entries: [
+    {
+      provider: "hermes",
+      service: "hermes",
+      image: "ghcr.io/klyro/hermes:v0.1.0",
+      ports: [{ container: 8080, host: 8080 }],
+    },
+    {
+      provider: "mnemosyne",
+      service: "mnemosyne",
+      image: "ghcr.io/klyro/mnemosyne:v0.1.0",
+    },
+    {
+      provider: "telegram",
+      service: "telegram-gateway",
+      image: "ghcr.io/klyro/telegram-gateway:v0.1.0",
+    },
+    {
+      provider: "hermes-webui",
+      service: "hermes-webui",
+      image: "ghcr.io/klyro/hermes-webui:v0.1.0",
+      ports: [{ container: 3000, host: 3000 }],
+    },
+  ],
+};
 
 /* ------------------------ golden pipeline ------------------------- */
 

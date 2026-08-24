@@ -77,9 +77,17 @@ export function artifactSetToTextArtifacts(
   }));
 }
 
-interface InternalPlan extends PlannedArtifact {
+/**
+ * Full inspection of one destination: the planned action plus BOTH text
+ * versions — intended bytes and current on-disk state (`null` when missing).
+ * This is the data source for the AD-021 plan manifest's unified diffs.
+ */
+export interface InspectedArtifact extends PlannedArtifact {
   readonly content: string;
+  readonly currentContent: string | null;
 }
+
+interface InternalPlan extends InspectedArtifact {}
 
 const planOne = (
   root: string,
@@ -92,19 +100,32 @@ const planOne = (
     if (Result.isFailure(resolved)) return yield* Effect.fail(resolved.failure);
     const kind = yield* fs.pathKind(resolved.success);
     if (kind === "missing") {
-      return { path: artifact.path, action: "create", owned: false, content: artifact.content };
+      return {
+        path: artifact.path,
+        action: "create",
+        owned: false,
+        content: artifact.content,
+        currentContent: null,
+      };
     }
     // Remaining kind is "file": directories/symlinks/others already failed
     // containment above.
     const existing = yield* fs.readTextFile(resolved.success);
     if (existing === artifact.content) {
-      return { path: artifact.path, action: "skip", owned: true, content: artifact.content };
+      return {
+        path: artifact.path,
+        action: "skip",
+        owned: true,
+        content: artifact.content,
+        currentContent: existing,
+      };
     }
     return {
       path: artifact.path,
       action: "overwrite",
       owned: isManagedContent(existing),
       content: artifact.content,
+      currentContent: existing,
     };
   });
 
@@ -118,11 +139,21 @@ export const planArtifactActions = (
   root: string,
   artifacts: Array<TextArtifact>,
 ): Effect.Effect<Array<PlannedArtifact>, UnsafeOutputPathError | FileSystemOpError, FileSystem> =>
-  Effect.forEach(artifacts, (artifact) => planOne(root, artifact)).pipe(
-    Effect.map((plans) =>
-      plans.map(({ path, action, owned }): PlannedArtifact => ({ path, action, owned })),
-    ),
+  Effect.map(
+    Effect.forEach(artifacts, (artifact) => planOne(root, artifact)),
+    (plans) => plans.map(({ path, action, owned }): PlannedArtifact => ({ path, action, owned })),
   );
+
+/**
+ * Inspect every destination without writing, keeping both text versions of
+ * each artifact (intended and current on-disk state). Nothing is written;
+ * see {@link writeArtifacts} for the mutating counterpart.
+ */
+export const inspectArtifacts = (
+  root: string,
+  artifacts: Array<TextArtifact>,
+): Effect.Effect<Array<InspectedArtifact>, UnsafeOutputPathError | FileSystemOpError, FileSystem> =>
+  Effect.forEach(artifacts, (artifact) => planOne(root, artifact));
 
 /**
  * Write a complete artifact set under the given policy. All planning and
