@@ -36,6 +36,11 @@ peerDependencyRules:
 
 allowBuilds:
   esbuild: true
+  msgpackr-extract: true
 
+minimumReleaseAge: 1440
 minimumReleaseAgeExclude:
   - effect
+  - "@astrojs/*"
+  - astro
+  - svgo
