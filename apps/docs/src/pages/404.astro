@@ -1,6 +1,9 @@
 ---
 // Custom 404: standalone page in the site design system. The blueprint grid
 // backdrop is permitted here (and on the landing hero) only.
+// Styling: Tailwind utilities inline; the shared design-system pieces
+// (k-label, k-blueprint, k-glow) stay in custom.css.
+import "../styles/global.css";
 import "../styles/custom.css";
 ---
 
@@ -23,17 +26,33 @@ import "../styles/custom.css";
 			})();
 		</script>
 	</head>
-	<body>
-		<main class="wrap k-blueprint k-glow">
-			<p class="k-label code-line">Exit code 2 · invalid command input</p>
-			<p class="code" aria-hidden="true">404</p>
-			<h1>This route never compiled.</h1>
-			<p class="sub">
+	<body
+		class="m-0 grid min-h-screen place-items-center bg-(--k-bg) font-sans leading-[1.6] text-(--k-fg-muted)"
+	>
+		<main
+			class="k-blueprint k-glow relative grid w-[min(38rem,calc(100vw-3rem))] justify-items-center gap-4 py-20 text-center"
+		>
+			<p class="k-label m-0">Exit code 2 · invalid command input</p>
+			<p
+				class="mt-[-1.6rem] mb-0 font-mono text-[clamp(5.5rem,18vw,9rem)] leading-none font-semibold tracking-[-0.04em] text-(--k-accent-text)"
+				aria-hidden="true"
+			>
+				404
+			</p>
+			<h1 class="m-0 text-[1.45rem] font-semibold text-(--k-fg)">
+				This route never compiled.
+			</h1>
+			<p class="mt-[-0.4rem] mb-0 max-w-[30ch]">
 				The page you asked for does not exist. Nothing was written.
 			</p>
-			<div class="links">
-				<a class="btn" href="/">Home</a>
-				<a class="btn btn--alt" href="/getting-started/introduction/">
+			<div class="flex flex-wrap justify-center gap-3">
+				<a
+					class="inline-flex rounded-lg bg-(--k-accent) px-[1.25rem] py-[0.55rem] text-[0.9rem] font-semibold text-(--k-bg) no-underline transition-[background-color,border-color,color] duration-[180ms] ease-smooth"
+					href="/">Home</a
+				>
+				<a
+					class="inline-flex rounded-lg border border-(--k-border-strong) bg-transparent px-[1.25rem] py-[0.55rem] text-[0.9rem] font-medium text-(--k-fg) no-underline transition-[background-color,border-color,color] duration-[180ms] ease-smooth hover:border-(--k-accent) hover:text-(--k-accent-text)"
+					href="/getting-started/introduction/">
 					Read the docs
 				</a>
 			</div>
@@ -42,93 +61,14 @@ import "../styles/custom.css";
 </html>
 
 <style>
+	/* Minimal page-local reset that is not utility territory; everything else
+	   lives in the utility classes above and the shared design system in
+	   custom.css. */
 	* {
 		box-sizing: border-box;
 	}
 
 	html {
 		background: var(--k-bg);
-	}
-
-	body {
-		margin: 0;
-		min-height: 100vh;
-		display: grid;
-		place-items: center;
-		background: var(--k-bg);
-		color: var(--k-fg-muted);
-		font-family: var(--font-sans);
-		line-height: 1.6;
-	}
-
-	.wrap {
-		position: relative;
-		width: min(38rem, calc(100vw - 3rem));
-		padding: 5rem 0;
-		display: grid;
-		gap: 1rem;
-		justify-items: center;
-		text-align: center;
-	}
-
-	.code-line {
-		margin: 0;
-	}
-
-	.code {
-		margin: -1.6rem 0 0;
-		font-family: var(--font-mono);
-		font-size: clamp(5.5rem, 18vw, 9rem);
-		font-weight: 600;
-		line-height: 1;
-		letter-spacing: -0.04em;
-		color: var(--k-accent-text);
-	}
-
-	h1 {
-		margin: 0;
-		font-size: 1.45rem;
-		font-weight: 600;
-		letter-spacing: -0.02em;
-		color: var(--k-fg);
-	}
-
-	.sub {
-		margin: -0.4rem 0 0;
-		max-width: 30ch;
-	}
-
-	.links {
-		display: flex;
-		gap: 0.75rem;
-		flex-wrap: wrap;
-		justify-content: center;
-	}
-
-	.btn {
-		display: inline-flex;
-		padding: 0.55rem 1.25rem;
-		border-radius: 8px;
-		background: var(--k-accent);
-		color: var(--k-bg);
-		font-size: 0.9rem;
-		font-weight: 600;
-		text-decoration: none;
-		transition:
-			background-color var(--k-speed) var(--k-ease),
-			border-color var(--k-speed) var(--k-ease),
-			color var(--k-speed) var(--k-ease);
-	}
-
-	.btn--alt {
-		background: transparent;
-		border: 1px solid var(--k-border-strong);
-		color: var(--k-fg);
-		font-weight: 500;
-	}
-
-	.btn--alt:hover {
-		border-color: var(--k-accent);
-		color: var(--k-accent-text);
 	}
 </style>

@@ -50,11 +50,21 @@ Starlight. The decision records why Starlight won.
 3. **Brand theming stays inside Starlight's extension points**: component
    overrides plus `--sl-color-*` custom-property remapping; no fork of
    Starlight internals.
-4. **The plugin stack is link validation plus llms.txt**:
+4. **The core plugin stack is link validation plus llms.txt**:
    `starlight-links-validator` fails the build on broken internal links, and
    `starlight-llms-txt` emits the agent-native `llms.txt` surface. This is
    the same stack already proven by two sibling repositories in the
    maintainer's portfolio running Starlight in production.
+5. **Styling is Tailwind v4 through the official Starlight integration**
+   (`@tailwindcss/vite` plus `@astrojs/starlight-tailwind`). The brand
+   accent and warm-neutral gray scales and the typefaces (Geologica for
+   display headings, Onest for text/UI, Geist Mono for code) are defined
+   once in the Tailwind `@theme` block; Starlight chrome overrides remain
+   `--sl-color-*` remaps in custom CSS. No fork of Starlight internals.
+6. **Reference-repo plugins are adopted selectively**:
+   `starlight-page-actions` is in (copy-markdown, Ask-AI, Share); the other
+   plugins used by the sibling repos are consciously skipped with recorded
+   rationale (see IMP-007), not overlooked.
 
 ## Consequences
 
@@ -80,9 +90,10 @@ Starlight. The decision records why Starlight won.
   than single-sourced, creating a duplication-drift risk between the internal
   notes and the site. Accepted for v1; single-sourcing the shared content is
   the recorded follow-up.
-- NEG-003: The agent-native surface is limited to the `llms.txt` variants
-  produced by `starlight-llms-txt`; per-page markdown twins are deferred
-  until a consumer needs them.
+- NEG-003: The agent-native surface is the `llms.txt` variants produced by
+  `starlight-llms-txt` plus the per-page Markdown twins that
+  `starlight-page-actions` copies into `dist/`; richer per-page markdown
+  rendering remains deferred until a consumer needs it.
 
 ## Alternatives Considered
 
@@ -115,6 +126,28 @@ Starlight. The decision records why Starlight won.
 - IMP-003: Content under `apps/docs/src/content/docs/` initially adapts the
   topic sources listed in REF-003; until single-sourcing lands, changes to
   documented behavior must update both copies.
+- IMP-004: Tailwind v4 enters through `@tailwindcss/vite` and
+  `@astrojs/starlight-tailwind` per the official Starlight CSS-and-Tailwind
+  guide: `src/styles/global.css` declares the layer order, imports the
+  compatibility CSS, and holds the `@theme` tokens (accent scale from the
+  oklch hue-~170 teal, warm-neutral grays anchored on #faf9f7/#09090b,
+  Geologica/Onest/Geist Mono stacks). `custom.css` keeps the `--sl-color-*`
+  remaps, Starlight chrome rules, reduced-motion block, and pseudo-element
+  effects; everything else on custom pages is Tailwind utilities.
+- IMP-005: Typefaces are self-hosted Fontsource variable packages:
+  Geologica Variable applied to h1-h6 via `--font-display`, Onest Variable
+  as `--font-sans` (body line-height tuned to 1.65), Geist Mono Variable as
+  `--font-mono`. The former Geist sans/variable face was removed.
+- IMP-006: `starlight-page-actions` renders copy-markdown, Ask-AI
+  (ChatGPT/Claude with the page URL prefilled), and Share dropdowns below
+  the page title. Its own llms.txt generation stays off (`baseUrl` unset)
+  because `starlight-llms-txt` owns that surface.
+- IMP-007: Consciously skipped reference plugins: auto-sidebar (the sidebar
+  is hand-maintained by decision; installing it would create competing
+  sidebar mechanisms, a known anti-pattern in the reference repos),
+  starlight-blog (no blog content exists or is planned for v0.1),
+  starlight-sidebar-swipe (marginal value), astro-mermaid (no diagram
+  content yet; revisit when content needs diagrams).
 
 ## References
 
@@ -125,3 +158,8 @@ Starlight. The decision records why Starlight won.
   `docs/releasing.md`, `docs/limitations.md`.
 - REF-004: starlight-links-validator and starlight-llms-txt plugin
   documentation.
+- REF-005: Starlight guide, CSS & Styling / Tailwind
+  (https://starlight.astro.build/guides/css-and-tailwind/) and the
+  `@astrojs/starlight-tailwind` compatibility package.
+- REF-006: starlight-page-actions documentation
+  (https://starlight-page-actions.dlcastillop.com/).

@@ -1,6 +1,8 @@
 ---
 // Status pill: 10px monospace uppercase outline, used for provider and
 // integration states. Semantic colors only (ok/warn/err), never decorative.
+// Geometry is expressed with Tailwind utilities; the color half of each
+// variant lives in src/styles/custom.css (.k-pill--*).
 type Variant = "ok" | "warn" | "err" | "neutral";
 
 interface Props {
@@ -19,4 +21,9 @@ const variantClass: Record<Variant, string> = {
 };
 ---
 
-<span class:list={["k-pill", variantClass[variant]]}>{label}</span>
+<span
+	class:list={[
+		"inline-flex items-center gap-[0.45em] rounded-full border border-(--k-border-strong) px-[0.65em] py-[0.18em] font-mono text-[0.625rem] leading-[1.6] font-medium tracking-[0.08em] whitespace-nowrap text-(--k-fg-muted)",
+		variantClass[variant],
+	]}>{label}</span
+>

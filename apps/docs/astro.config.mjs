@@ -4,6 +4,8 @@ import starlight from "@astrojs/starlight";
 import sitemap from "@astrojs/sitemap";
 import starlightLinksValidator from "starlight-links-validator";
 import starlightLlmsTxt from "starlight-llms-txt";
+import starlightPageActions from "starlight-page-actions";
+import tailwindcss from "@tailwindcss/vite";
 
 // Site notes:
 // - The site root (https://klyro.dev) hosts the landing page; documentation
@@ -28,7 +30,12 @@ export default defineConfig({
           href: "https://github.com/agustinusnathaniel/klyro",
         },
       ],
-      customCss: ["./src/styles/custom.css"],
+      customCss: [
+        // Tailwind v4 entry (theme tokens + utilities) must come first so
+        // the design-system overrides below it win the cascade.
+        "./src/styles/global.css",
+        "./src/styles/custom.css",
+      ],
       editLink: {
         baseUrl: "https://github.com/agustinusnathaniel/klyro/edit/main/apps/docs/",
       },
@@ -60,6 +67,27 @@ export default defineConfig({
           projectName: "Klyro",
           description:
             "Klyro is a composable stack generator for self-hosted AI agents. Write a declarative klyro.yaml choosing a runtime and integrations, validate compatibility against a curated catalog, and generate a reproducible Docker Compose deployment you own. Klyro is a declarative compiler, not a runtime or control plane.",
+        }),
+        // Page actions: copy-markdown button plus Ask-AI (ChatGPT/Claude,
+        // page URL prefilled) and Share dropdowns below the page title.
+        // `baseUrl` is intentionally left unset so this plugin's own
+        // llms.txt generation stays off: starlight-llms-txt above owns that
+        // surface and running both would write competing dist/llms.txt
+        // files. The remaining built-in actions (t3chat, v0, cursor,
+        // perplexity, GitHub Copilot) stay disabled to keep pages quiet.
+        starlightPageActions({
+          prompt: "Read {url} and answer questions about this Klyro docs page.",
+          share: true,
+          actions: {
+            chatgpt: true,
+            claude: true,
+            markdown: true,
+            t3chat: false,
+            v0: false,
+            cursor: false,
+            perplexity: false,
+            githubCopilot: false,
+          },
         }),
       ],
       sidebar: [
@@ -118,4 +146,7 @@ export default defineConfig({
     }),
     sitemap(),
   ],
+  vite: {
+    plugins: [tailwindcss()],
+  },
 });

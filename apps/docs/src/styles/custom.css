@@ -1,24 +1,27 @@
 /* Klyro Docs design system.
-   Single source of truth: Klyro design tokens (--k-*) are defined here and
-   mapped onto Starlight's --sl-color-* API for both themes. Dark is the
-   default aesthetic; the light theme is equally finished, never an
-   afterthought. */
-
-@import "@fontsource-variable/geist";
-@import "@fontsource-variable/geist-mono";
+   Brand tokens (--k-*) are defined here and mapped onto Starlight's
+   --sl-color-* API for both themes; Tailwind-facing tokens (@theme fonts,
+   accent/gray scales) live in src/styles/global.css, which every page loads
+   before this file. Dark is the default aesthetic; the light theme is
+   equally finished, never an afterthought. */
 
 /* ---------------------------------------------------------------------------
    Tokens
 --------------------------------------------------------------------------- */
 
 :root {
-  /* Typography */
+  /* Typography. Mirrors the @theme tokens in global.css; repeated here so
+     the plain-CSS rules below always resolve. Geologica carries display
+     headings, Onest text/UI, Geist Mono code. */
   --font-sans:
-    "Geist Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue",
+    "Onest Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue",
     Arial, sans-serif;
   --font-mono:
     "Geist Mono Variable", ui-monospace, "SFMono-Regular", Menlo, Consolas, "Liberation Mono",
     monospace;
+  --font-display:
+    "Geologica Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
+    "Helvetica Neue", Arial, sans-serif;
 
   /* Motion budget: short ease-out transitions on paint-only properties. */
   --k-speed: 180ms;
@@ -48,6 +51,9 @@
   /* Starlight API remap (dark) */
   --sl-font: var(--font-sans);
   --sl-font-mono: var(--font-mono);
+  /* Onest reads best slightly tighter than Starlight's 1.75 default while
+     staying in the 1.6-1.7 comfort band. */
+  --sl-line-height: 1.65;
   --sl-color-white: var(--k-fg);
   --sl-color-gray-1: var(--k-fg);
   --sl-color-gray-2: var(--k-fg-muted);
@@ -128,12 +134,15 @@ body {
   text-rendering: optimizeLegibility;
 }
 
+/* Headings ride the display face. Geologica runs wider than Geist, so
+   slight negative tracking stays right; h1 gets one more notch. */
 h1,
 h2,
 h3,
 h4,
 h5,
 h6 {
+  font-family: var(--font-display);
   font-weight: 600;
   letter-spacing: -0.02em;
   text-wrap: balance;
@@ -157,13 +166,6 @@ kbd {
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--k-fg-faint);
-}
-
-/* Hairline section divider. */
-.k-rule {
-  border: 0;
-  border-top: 1px solid var(--k-border);
-  margin: 0;
 }
 
 /* ---------------------------------------------------------------------------
@@ -260,24 +262,8 @@ kbd {
   }
 }
 
-/* Status pills: 10px mono, outlined, semantic color only. */
-.k-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.45em;
-  padding: 0.18em 0.65em;
-  border: 1px solid var(--k-border-strong);
-  border-radius: 999px;
-  font-family: var(--font-mono);
-  font-size: 0.625rem;
-  font-weight: 500;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  line-height: 1.6;
-  white-space: nowrap;
-  color: var(--k-fg-muted);
-}
-
+/* Status pills: the color half of each variant only. Geometry (outline,
+   mono micro-type) lives in StatusPill.astro as Tailwind utilities. */
 .k-pill--ok {
   color: var(--k-green);
   border-color: color-mix(in oklab, var(--k-green) 40%, transparent);
@@ -291,19 +277,6 @@ kbd {
 .k-pill--err {
   color: var(--k-red);
   border-color: color-mix(in oklab, var(--k-red) 40%, transparent);
-}
-
-/* Provider chip: quiet mono tag used in strips and lists. */
-.k-chip {
-  display: inline-flex;
-  align-items: center;
-  padding: 0.32em 0.85em;
-  border: 1px solid var(--k-border);
-  border-radius: 999px;
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
-  color: var(--k-fg-muted);
-  background: color-mix(in oklab, var(--k-fg) 2%, transparent);
 }
 
 /* Blueprint grid backdrop plus one soft accent glow. Landing hero and 404
@@ -488,6 +461,44 @@ blockquote {
 footer.site-footer {
   border-top: 1px solid var(--k-border);
   background: var(--k-bg);
+}
+
+/* Page actions (starlight-page-actions): quiet chrome that matches the docs
+   surfaces instead of the plugin's boxed defaults. Selectors mirror the
+   rendered DOM (.action-button, #dropdown-menu, .dropdown-item); the parent
+   prefixes outspecific the plugin's scoped component styles, which land in
+   a later stylesheet at equal specificity. */
+.actions-container {
+  margin-top: 1rem;
+}
+
+.actions-container .action-button {
+  background-color: transparent;
+  color: var(--k-fg-muted);
+  border: 1px solid var(--k-border);
+  border-radius: 6px;
+}
+
+.actions-container .action-button:hover {
+  color: var(--k-fg);
+  border-color: var(--k-border-strong);
+  background-color: color-mix(in oklab, var(--k-fg) 3%, transparent);
+}
+
+.dropdown #dropdown-menu {
+  background-color: var(--k-elevated);
+  border: 1px solid var(--k-border-strong);
+  border-radius: 8px;
+  box-shadow: 0 8px 24px color-mix(in oklab, black 35%, transparent);
+}
+
+.dropdown .dropdown-item {
+  color: var(--k-fg-muted);
+}
+
+.dropdown .dropdown-item:hover {
+  color: var(--k-fg);
+  background-color: color-mix(in oklab, var(--k-fg) 4%, transparent);
 }
 
 /* Motion discipline: paint-only properties, short durations, and one ambient

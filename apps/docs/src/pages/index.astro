@@ -2,6 +2,9 @@
 // Landing page: a standalone splash outside the Starlight layout. The
 // blueprint grid and accent glow are permitted here (and on the 404) only;
 // article content stays flat.
+// Styling: Tailwind utilities inline; the shared design-system pieces
+// (k-label, k-terminal*, k-blueprint, k-glow, k-cursor) stay in custom.css.
+import "../styles/global.css";
 import "../styles/custom.css";
 
 const docsUrl = "/getting-started/introduction/";
@@ -63,42 +66,71 @@ const providers = [
 			})();
 		</script>
 	</head>
-	<body>
-		<a class="skip" href="#main">Skip to content</a>
-		<header class="nav">
-			<div class="nav__inner">
-				<a class="brand" href="/">
+	<body class="m-0 bg-(--k-bg) font-sans leading-[1.65] text-(--k-fg-muted)">
+		<a class="skip no-underline" href="#main">Skip to content</a>
+		<header
+			class="sticky top-0 z-10 border-b border-(--k-border) bg-[color-mix(in_oklab,var(--k-surface)_86%,transparent)] backdrop-blur-[8px]"
+		>
+			<div
+				class="mx-auto flex max-w-[76rem] items-center justify-between gap-4 px-6 py-[0.85rem]"
+			>
+				<a
+					class="inline-flex items-center gap-[0.55rem] text-(--k-fg) no-underline"
+					href="/"
+				>
 					<svg viewBox="0 0 32 32" width="22" height="22" aria-hidden="true">
 						<path d="M16 21.4 27 26.2 16 31 5 26.2Z" fill="#2fbf95" opacity="0.38"></path>
 						<path d="M16 13.9 27 18.7 16 23.5 5 18.7Z" fill="#2fbf95" opacity="0.66"></path>
 						<path d="M16 6.4 27 11.2 16 16 5 11.2Z" fill="#2fbf95"></path>
 					</svg>
-					<span class="brand__name">Klyro</span>
+					<span class="font-semibold tracking-[-0.02em]">Klyro</span>
 				</a>
-				<nav class="nav__links" aria-label="Primary">
-					<a href={docsUrl}>Docs</a>
-					<a href={repoUrl} rel="me noreferrer">GitHub</a>
+				<nav class="flex gap-[1.4rem] text-[0.875rem]" aria-label="Primary">
+					<a
+						class="text-(--k-fg-muted) no-underline transition-colors duration-[180ms] ease-smooth hover:text-(--k-fg)"
+						href={docsUrl}>Docs</a
+					>
+					<a
+						class="text-(--k-fg-muted) no-underline transition-colors duration-[180ms] ease-smooth hover:text-(--k-fg)"
+						href={repoUrl}
+						rel="me noreferrer">GitHub</a
+					>
 				</nav>
 			</div>
 		</header>
 
 		<main id="main">
-			<section class="hero k-blueprint k-glow">
-				<div class="hero__inner">
-					<p class="k-label hero__eyebrow">Self-hosted AI agent stacks</p>
-					<h1>Your agent stack,<br />compiled.</h1>
-					<p class="hero__sub">
+			<section class="k-blueprint k-glow relative overflow-hidden">
+				<div
+					class="relative mx-auto grid max-w-[64rem] items-center gap-[1.4rem] px-6 pt-20 pb-18 text-center max-md:pt-[3.4rem] max-md:text-left"
+				>
+					<p class="k-label m-0">Self-hosted AI agent stacks</p>
+					<h1 class="m-0 text-[clamp(2.4rem,6vw,3.9rem)] leading-[1.05] font-semibold text-(--k-fg)"
+						>Your agent stack,<br />compiled.</h1
+					>
+					<p
+						class="mx-auto max-w-[44rem] text-[1.075rem] text-pretty max-md:ml-0"
+					>
 						Klyro is a declarative compiler, not a control plane. Write a
-						<code>klyro.yaml</code>, let Klyro validate compatibility and plan
-						the deployment, and generate a reproducible Docker Compose project
-						you own.
+						<code
+							class="rounded-[5px] border border-(--k-border) bg-(--k-fg)/[0.06] px-[0.35em] py-[0.1em] font-mono text-[0.9em] text-(--k-accent-text) dark:bg-white/[0.09]"
+							>klyro.yaml</code
+						>, let Klyro validate compatibility and plan the deployment, and
+						generate a reproducible Docker Compose project you own.
 					</p>
-					<div class="hero__cta">
-						<a class="btn btn--primary" href={docsUrl}>Get started</a>
-						<a class="btn btn--ghost" href={repoUrl} rel="me noreferrer">GitHub</a>
+					<div class="flex flex-wrap justify-center gap-3 max-md:justify-start">
+						<a
+							class="inline-flex items-center rounded-lg bg-(--k-accent) px-[1.35rem] py-[0.62rem] text-[0.92rem] font-semibold text-(--k-bg) no-underline transition-[background-color,border-color,color,transform] duration-[180ms] ease-smooth hover:-translate-y-px hover:bg-[color-mix(in_oklab,var(--k-accent)_88%,black)] dark:hover:bg-[color-mix(in_oklab,var(--k-accent)_88%,white)]"
+							href={docsUrl}>Get started</a
+						>
+						<a
+							class="inline-flex items-center rounded-lg border border-(--k-border-strong) px-[1.35rem] py-[0.62rem] text-[0.92rem] font-medium text-(--k-fg) no-underline transition-[background-color,border-color,color,transform] duration-[180ms] ease-smooth hover:border-(--k-accent) hover:text-(--k-accent-text)"
+							href={repoUrl}
+							rel="me noreferrer">GitHub</a
+						>
 					</div>
 
-					<div class="hero__terminal">
+					<div class="mx-auto mt-[1.6rem] w-[min(46rem,100%)] min-w-0 text-left">
 						<div class="k-terminal">
 							<div class="k-terminal__bar" aria-hidden="true">
 								<span class="k-terminal__dot"></span>
@@ -128,23 +160,27 @@ const providers = [
 <span class="k-t-dim">  .env.example · README.md · config/hermes/…</span>
 <span class="k-t-ok">✓</span> Written. The stack runs with plain Docker Compose.<span class="k-cursor" aria-hidden="true"></span></code></pre>
 						</div>
-						<p class="hero__caption k-label">Illustrative session, output trimmed</p>
+						<p class="k-label mt-[0.7rem] mr-[0.2rem] mb-0 ml-[0.2rem] text-right"
+							>Illustrative session, output trimmed</p
+						>
 					</div>
 				</div>
 			</section>
 
-			<hr class="k-rule" />
+			<hr class="m-0 border-0 border-t border-(--k-border)" />
 
-			<section class="features">
-				<div class="section__inner">
-					<h2 class="k-label section__label">Why Klyro</h2>
-					<div class="grid">
+			<section>
+				<div class="mx-auto max-w-[72rem] px-6 pt-[3.4rem] pb-[3.8rem]">
+					<h2 class="k-label m-0 mb-6">Why Klyro</h2>
+					<div class="grid grid-cols-[repeat(auto-fit,minmax(15rem,1fr))] gap-4">
 						{
 							features.map((f) => (
-								<article class="card">
-									<span class="card__id k-label">{f.id}</span>
-									<h3>{f.title}</h3>
-									<p>{f.body}</p>
+								<article class="grid content-start gap-[0.55rem] rounded-xl border border-(--k-border) p-[1.35rem] pb-[1.45rem] transition-colors duration-[180ms] ease-smooth hover:border-(--k-border-strong)">
+									<span class="k-label text-(--k-accent-text)">{f.id}</span>
+									<h3 class="m-0 text-[1.02rem] font-semibold text-(--k-fg)">
+										{f.title}
+									</h3>
+									<p class="m-0 text-[0.9rem]">{f.body}</p>
 								</article>
 							))
 						}
@@ -152,30 +188,37 @@ const providers = [
 				</div>
 			</section>
 
-			<hr class="k-rule" />
+			<hr class="m-0 border-0 border-t border-(--k-border)" />
 
-			<section class="providers">
-				<div class="section__inner">
-					<h2 class="k-label section__label">v0.1 curated providers</h2>
-					<ul class="chiprow" role="list">
+			<section>
+				<div class="mx-auto max-w-[72rem] px-6 pt-[3.4rem] pb-[3.8rem]">
+					<h2 class="k-label m-0 mb-6">v0.1 curated providers</h2>
+					<ul class="m-0 flex list-none flex-wrap gap-[0.6rem] p-0" role="list">
 						{
 							providers.map((p) => (
-								<li class="k-chip">{p}</li>
+								<li class="inline-flex items-center rounded-full border border-(--k-border) bg-(--k-fg)/2 px-[0.85em] py-[0.32em] font-mono text-[0.75rem] text-(--k-fg-muted)">
+									{p}
+								</li>
 							))
 						}
 					</ul>
-					<p class="providers__note">
+					<p class="mt-[1.3rem] mb-0 max-w-[42rem] text-[0.9rem]">
 						Curated support beats catalog size: every binding ships with
 						documented configuration, persistence, and test expectations. See the
-						<a href="/integrations/providers/">support matrix</a>.
+						<a
+							class="text-(--k-accent-text) underline decoration-[color-mix(in_oklab,var(--k-accent-text)_38%,transparent)] underline-offset-[3px]"
+							href="/integrations/providers/">support matrix</a
+						>.
 					</p>
 				</div>
 			</section>
 		</main>
 
-		<footer class="footer">
-			<div class="footer__inner">
-				<div class="footer__left">
+		<footer class="border-t border-(--k-border)">
+			<div
+				class="mx-auto flex max-w-[76rem] flex-wrap items-center justify-between gap-4 px-6 pt-[1.6rem] pb-8 text-[0.85rem] max-md:flex-col max-md:items-start"
+			>
+				<div class="flex items-center gap-[0.55rem] font-medium text-(--k-fg)">
 					<svg viewBox="0 0 32 32" width="18" height="18" aria-hidden="true">
 						<path d="M16 21.4 27 26.2 16 31 5 26.2Z" fill="#2fbf95" opacity="0.38"></path>
 						<path d="M16 13.9 27 18.7 16 23.5 5 18.7Z" fill="#2fbf95" opacity="0.66"></path>
@@ -184,10 +227,19 @@ const providers = [
 					<span>Klyro</span>
 					<span class="k-label">v0.1 pre-release</span>
 				</div>
-				<p class="footer__line">Generated stacks are yours to own.</p>
-				<nav class="footer__links" aria-label="Footer">
-					<a href={repoUrl} rel="me noreferrer">GitHub</a>
-					<a href={docsUrl}>Documentation</a>
+				<p class="m-0 font-mono text-[0.72rem] tracking-[0.04em] text-(--k-fg-faint)"
+					>Generated stacks are yours to own.</p
+				>
+				<nav class="flex gap-[1.3rem]" aria-label="Footer">
+					<a
+						class="text-(--k-fg-muted) no-underline transition-colors duration-[180ms] ease-smooth hover:text-(--k-fg)"
+						href={repoUrl}
+						rel="me noreferrer">GitHub</a
+					>
+					<a
+						class="text-(--k-fg-muted) no-underline transition-colors duration-[180ms] ease-smooth hover:text-(--k-fg)"
+						href={docsUrl}>Documentation</a
+					>
 				</nav>
 			</div>
 		</footer>
@@ -195,6 +247,11 @@ const providers = [
 </html>
 
 <style>
+	/* Minimal page-local reset + a11y affordances that are not utility
+	   territory. Everything else lives in the utility classes above and the
+	   shared design system in custom.css. Anchors get their color and
+	   underline from per-element utilities: a blanket reset here would land
+	   after the utility bundle at equal specificity and win the cascade. */
 	* {
 		box-sizing: border-box;
 	}
@@ -204,34 +261,8 @@ const providers = [
 		color-scheme: dark;
 	}
 
-	:global([data-theme="light"]) {
+	:global([data-theme='light']) {
 		color-scheme: light;
-	}
-
-	body {
-		margin: 0;
-		background: var(--k-bg);
-		color: var(--k-fg-muted);
-		font-family: var(--font-sans);
-		line-height: 1.65;
-	}
-
-	h1,
-	h2,
-	h3 {
-		color: var(--k-fg);
-		margin: 0;
-	}
-
-	a {
-		color: inherit;
-		text-decoration: none;
-	}
-
-	code {
-		font-family: var(--font-mono);
-		font-size: 0.9em;
-		color: var(--k-accent-text);
 	}
 
 	.skip {
@@ -248,272 +279,5 @@ const providers = [
 
 	.skip:focus-visible {
 		left: 0;
-	}
-
-	/* Navigation */
-
-	.nav {
-		position: sticky;
-		top: 0;
-		z-index: 10;
-		border-bottom: 1px solid var(--k-border);
-		background: color-mix(in oklab, var(--k-surface) 86%, transparent);
-		backdrop-filter: blur(8px);
-	}
-
-	.nav__inner {
-		max-width: 76rem;
-		margin: 0 auto;
-		padding: 0.85rem 1.5rem;
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: 1rem;
-	}
-
-	.brand {
-		display: inline-flex;
-		align-items: center;
-		gap: 0.55rem;
-		color: var(--k-fg);
-	}
-
-	.brand__name {
-		font-weight: 600;
-		letter-spacing: -0.02em;
-	}
-
-	.nav__links {
-		display: flex;
-		gap: 1.4rem;
-		font-size: 0.875rem;
-	}
-
-	.nav__links a {
-		color: var(--k-fg-muted);
-		transition: color var(--k-speed) var(--k-ease);
-	}
-
-	.nav__links a:hover {
-		color: var(--k-fg);
-	}
-
-	/* Hero */
-
-	.hero {
-		overflow: hidden;
-	}
-
-	.hero__inner {
-		position: relative;
-		max-width: 64rem;
-		margin: 0 auto;
-		padding: 5rem 1.5rem 4.5rem;
-		display: grid;
-		gap: 1.4rem;
-		text-align: center;
-		align-items: center;
-	}
-
-	.hero__eyebrow {
-		margin: 0;
-	}
-
-	.hero h1 {
-		font-size: clamp(2.4rem, 6vw, 3.9rem);
-		font-weight: 600;
-		letter-spacing: -0.03em;
-		line-height: 1.05;
-	}
-
-	.hero__sub {
-		max-width: 44rem;
-		margin: 0 auto;
-		font-size: 1.075rem;
-		text-wrap: pretty;
-	}
-
-	.hero__cta {
-		display: flex;
-		justify-content: center;
-		gap: 0.75rem;
-		flex-wrap: wrap;
-	}
-
-	.btn {
-		display: inline-flex;
-		align-items: center;
-		padding: 0.62rem 1.35rem;
-		border-radius: 8px;
-		font-size: 0.92rem;
-		font-weight: 500;
-		transition:
-			background-color var(--k-speed) var(--k-ease),
-			border-color var(--k-speed) var(--k-ease),
-			color var(--k-speed) var(--k-ease),
-			transform var(--k-speed) var(--k-ease);
-	}
-
-	.btn--primary {
-		background: var(--k-accent);
-		color: var(--k-bg);
-		font-weight: 600;
-	}
-
-	.btn--primary:hover {
-		background: color-mix(in oklab, var(--k-accent) 88%, white);
-		transform: translateY(-1px);
-	}
-
-	.btn--ghost {
-		border: 1px solid var(--k-border-strong);
-		color: var(--k-fg);
-	}
-
-	.btn--ghost:hover {
-		border-color: var(--k-accent);
-		color: var(--k-accent-text);
-	}
-
-	.hero__terminal {
-		margin: 1.6rem auto 0;
-		width: min(46rem, 100%);
-		min-width: 0;
-		text-align: left;
-	}
-
-	.hero__caption {
-		margin: 0.7rem 0.2rem 0;
-		text-align: right;
-	}
-
-	/* Sections */
-
-	.section__inner {
-		max-width: 72rem;
-		margin: 0 auto;
-		padding: 3.4rem 1.5rem 3.8rem;
-	}
-
-	.section__label {
-		margin: 0 0 1.5rem;
-	}
-
-	.grid {
-		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
-		gap: 1rem;
-	}
-
-	.card {
-		border: 1px solid var(--k-border);
-		border-radius: 12px;
-		padding: 1.35rem 1.35rem 1.45rem;
-		display: grid;
-		gap: 0.55rem;
-		align-content: start;
-		transition: border-color var(--k-speed) var(--k-ease);
-	}
-
-	.card:hover {
-		border-color: var(--k-border-strong);
-	}
-
-	.card__id {
-		color: var(--k-accent-text);
-	}
-
-	.card h3 {
-		font-size: 1.02rem;
-		font-weight: 600;
-		letter-spacing: -0.01em;
-	}
-
-	.card p {
-		margin: 0;
-		font-size: 0.9rem;
-	}
-
-	.providers__note {
-		max-width: 42rem;
-		margin: 1.3rem 0 0;
-		font-size: 0.9rem;
-	}
-
-	.providers__note a {
-		color: var(--k-accent-text);
-		text-decoration: underline;
-		text-decoration-color: color-mix(in oklab, var(--k-accent-text) 38%, transparent);
-		text-underline-offset: 3px;
-	}
-
-	.chiprow {
-		list-style: none;
-		margin: 0;
-		padding: 0;
-		display: flex;
-		flex-wrap: wrap;
-		gap: 0.6rem;
-	}
-
-	/* Footer */
-
-	.footer {
-		border-top: 1px solid var(--k-border);
-	}
-
-	.footer__inner {
-		max-width: 76rem;
-		margin: 0 auto;
-		padding: 1.6rem 1.5rem 2rem;
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		justify-content: space-between;
-		gap: 1rem;
-		font-size: 0.85rem;
-	}
-
-	.footer__left {
-		display: flex;
-		align-items: center;
-		gap: 0.55rem;
-		color: var(--k-fg);
-		font-weight: 500;
-	}
-
-	.footer__line {
-		margin: 0;
-		color: var(--k-fg-faint);
-		font-family: var(--font-mono);
-		font-size: 0.72rem;
-		letter-spacing: 0.04em;
-	}
-
-	.footer__links {
-		display: flex;
-		gap: 1.3rem;
-	}
-
-	.footer__links a:hover {
-		color: var(--k-fg);
-	}
-
-	@media (max-width: 48em) {
-		.hero__inner {
-			padding-top: 3.4rem;
-			text-align: left;
-		}
-
-		.hero__cta,
-		.hero__sub {
-			justify-content: start;
-			margin-left: 0;
-		}
-
-		.footer__inner {
-			flex-direction: column;
-			align-items: flex-start;
-		}
 	}
 </style>
