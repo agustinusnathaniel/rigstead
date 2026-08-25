@@ -72,7 +72,7 @@ const providers = [
 			class="sticky top-0 z-10 border-b border-(--k-border) bg-[color-mix(in_oklab,var(--k-surface)_86%,transparent)] backdrop-blur-[8px]"
 		>
 			<div
-				class="mx-auto flex max-w-[76rem] items-center justify-between gap-4 px-6 py-[0.85rem]"
+				class="mx-auto flex max-w-[76rem] items-center justify-between gap-4 px-4 py-3.5 sm:px-6 lg:px-8"
 			>
 				<a
 					class="inline-flex items-center gap-[0.55rem] text-(--k-fg) no-underline"
@@ -102,14 +102,15 @@ const providers = [
 		<main id="main">
 			<section class="k-blueprint k-glow relative overflow-hidden">
 				<div
-					class="relative mx-auto grid max-w-[64rem] items-center gap-[1.4rem] px-6 pt-20 pb-18 text-center max-md:pt-[3.4rem] max-md:text-left"
+					class="relative mx-auto flex max-w-[64rem] flex-col items-center gap-0 px-4 pt-16 pb-16 text-center sm:px-6 sm:pt-20 sm:pb-20 md:pt-28 md:pb-24 lg:px-8 lg:pt-32 lg:pb-28 max-md:items-start max-md:text-left"
 				>
 					<p class="k-label m-0">Self-hosted AI agent stacks</p>
-					<h1 class="m-0 text-[clamp(2.4rem,6vw,3.9rem)] leading-[1.05] font-semibold text-(--k-fg)"
+					<h1
+						class="m-0 mt-3 max-w-[14ch] text-[clamp(2.5rem,6vw,3.85rem)] leading-[0.95] font-semibold tracking-[-0.03em] text-balance text-(--k-fg)"
 						>Your agent stack,<br />compiled.</h1
 					>
 					<p
-						class="mx-auto max-w-[44rem] text-[1.075rem] text-pretty max-md:ml-0"
+						class="mx-auto mt-5 max-w-[42rem] text-[1.0625rem] leading-[1.65] text-pretty sm:text-[1.125rem] md:mt-6 max-md:ml-0"
 					>
 						Klyro is a declarative compiler, not a control plane. Write a
 						<code
@@ -118,19 +119,23 @@ const providers = [
 						>, let Klyro validate compatibility and plan the deployment, and
 						generate a reproducible Docker Compose project you own.
 					</p>
-					<div class="flex flex-wrap justify-center gap-3 max-md:justify-start">
+					<div
+						class="mt-8 flex flex-wrap justify-center gap-3.5 md:mt-10 max-md:justify-start"
+					>
 						<a
-							class="inline-flex items-center rounded-lg bg-(--k-accent) px-[1.35rem] py-[0.62rem] text-[0.92rem] font-semibold text-(--k-bg) no-underline transition-[background-color,border-color,color,transform] duration-[180ms] ease-smooth hover:-translate-y-px hover:bg-[color-mix(in_oklab,var(--k-accent)_88%,black)] dark:hover:bg-[color-mix(in_oklab,var(--k-accent)_88%,white)]"
+							class="inline-flex min-h-[44px] items-center rounded-full bg-(--k-accent) px-6 py-3 text-[0.9375rem] font-semibold text-(--k-bg) no-underline transition-[background-color,border-color,color,transform] duration-[180ms] ease-smooth hover:-translate-y-px hover:bg-[color-mix(in_oklab,var(--k-accent)_88%,black)] dark:hover:bg-[color-mix(in_oklab,var(--k-accent)_88%,white)]"
 							href={docsUrl}>Get started</a
 						>
 						<a
-							class="inline-flex items-center rounded-lg border border-(--k-border-strong) px-[1.35rem] py-[0.62rem] text-[0.92rem] font-medium text-(--k-fg) no-underline transition-[background-color,border-color,color,transform] duration-[180ms] ease-smooth hover:border-(--k-accent) hover:text-(--k-accent-text)"
+							class="inline-flex min-h-[44px] items-center rounded-full border border-(--k-border-strong) bg-transparent px-6 py-3 text-[0.9375rem] font-medium text-(--k-fg) no-underline transition-[background-color,border-color,color,transform] duration-[180ms] ease-smooth hover:border-(--k-accent) hover:text-(--k-accent-text)"
 							href={repoUrl}
 							rel="me noreferrer">GitHub</a
 						>
 					</div>
 
-					<div class="mx-auto mt-[1.6rem] w-[min(46rem,100%)] min-w-0 text-left">
+					<div
+						class="mx-auto mt-10 w-full max-w-[46rem] min-w-0 text-left md:mt-14"
+					>
 						<div class="k-terminal">
 							<div class="k-terminal__bar" aria-hidden="true">
 								<span class="k-terminal__dot"></span>
@@ -160,7 +165,7 @@ const providers = [
 <span class="k-t-dim">  .env.example · README.md · config/hermes/…</span>
 <span class="k-t-ok">✓</span> Written. The stack runs with plain Docker Compose.<span class="k-cursor" aria-hidden="true"></span></code></pre>
 						</div>
-						<p class="k-label mt-[0.7rem] mr-[0.2rem] mb-0 ml-[0.2rem] text-right"
+						<p class="k-label mt-3 mr-1 mb-0 ml-1 text-right"
 							>Illustrative session, output trimmed</p
 						>
 					</div>
@@ -170,17 +175,19 @@ const providers = [
 			<hr class="m-0 border-0 border-t border-(--k-border)" />
 
 			<section>
-				<div class="mx-auto max-w-[72rem] px-6 pt-[3.4rem] pb-[3.8rem]">
-					<h2 class="k-label m-0 mb-6">Why Klyro</h2>
-					<div class="grid grid-cols-[repeat(auto-fit,minmax(15rem,1fr))] gap-4">
+				<div
+					class="mx-auto max-w-[72rem] px-4 py-16 sm:px-6 sm:py-20 lg:px-8 lg:py-24"
+				>
+					<h2 class="k-label m-0 mb-8">Why Klyro</h2>
+					<div class="grid grid-cols-[repeat(auto-fit,minmax(15rem,1fr))] gap-6">
 						{
 							features.map((f) => (
-								<article class="grid content-start gap-[0.55rem] rounded-xl border border-(--k-border) p-[1.35rem] pb-[1.45rem] transition-colors duration-[180ms] ease-smooth hover:border-(--k-border-strong)">
+								<article class="grid content-start gap-3 rounded-xl border border-(--k-border) p-6 transition-colors duration-[180ms] ease-smooth hover:border-(--k-border-strong)">
 									<span class="k-label text-(--k-accent-text)">{f.id}</span>
-									<h3 class="m-0 text-[1.02rem] font-semibold text-(--k-fg)">
+									<h3 class="m-0 text-[1.0625rem] leading-[1.3] font-semibold text-(--k-fg)">
 										{f.title}
 									</h3>
-									<p class="m-0 text-[0.9rem]">{f.body}</p>
+									<p class="m-0 text-[0.9375rem] leading-[1.6]">{f.body}</p>
 								</article>
 							))
 						}
@@ -191,18 +198,20 @@ const providers = [
 			<hr class="m-0 border-0 border-t border-(--k-border)" />
 
 			<section>
-				<div class="mx-auto max-w-[72rem] px-6 pt-[3.4rem] pb-[3.8rem]">
-					<h2 class="k-label m-0 mb-6">v0.1 curated providers</h2>
-					<ul class="m-0 flex list-none flex-wrap gap-[0.6rem] p-0" role="list">
+				<div
+					class="mx-auto max-w-[72rem] px-4 py-16 sm:px-6 sm:py-20 lg:px-8 lg:py-24"
+				>
+					<h2 class="k-label m-0 mb-8">v0.1 curated providers</h2>
+					<ul class="m-0 flex list-none flex-wrap gap-2.5 p-0" role="list">
 						{
 							providers.map((p) => (
-								<li class="inline-flex items-center rounded-full border border-(--k-border) bg-(--k-fg)/2 px-[0.85em] py-[0.32em] font-mono text-[0.75rem] text-(--k-fg-muted)">
+								<li class="inline-flex items-center rounded-full border border-(--k-border) bg-(--k-fg)/[0.02] px-[0.9em] py-[0.42em] font-mono text-[0.8125rem] leading-none text-(--k-fg-muted)">
 									{p}
 								</li>
 							))
 						}
 					</ul>
-					<p class="mt-[1.3rem] mb-0 max-w-[42rem] text-[0.9rem]">
+					<p class="mt-6 mb-0 max-w-[42rem] text-[0.9375rem] leading-[1.6]">
 						Curated support beats catalog size: every binding ships with
 						documented configuration, persistence, and test expectations. See the
 						<a
@@ -216,7 +225,7 @@ const providers = [
 
 		<footer class="border-t border-(--k-border)">
 			<div
-				class="mx-auto flex max-w-[76rem] flex-wrap items-center justify-between gap-4 px-6 pt-[1.6rem] pb-8 text-[0.85rem] max-md:flex-col max-md:items-start"
+				class="mx-auto flex max-w-[76rem] flex-wrap items-center justify-between gap-6 px-4 py-8 text-[0.85rem] sm:px-6 md:py-10 lg:px-8 max-md:flex-col max-md:items-start"
 			>
 				<div class="flex items-center gap-[0.55rem] font-medium text-(--k-fg)">
 					<svg viewBox="0 0 32 32" width="18" height="18" aria-hidden="true">
