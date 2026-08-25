@@ -1,0 +1,26 @@
+---
+// Terminal card: traffic-dot header over a monospace transcript. The optional
+// blinking cursor is the page's single ambient animation and is disabled under
+// prefers-reduced-motion (see custom.css). All styling lives in the global
+// design system so MDX content pages can reuse it.
+interface Props {
+	/** Short label shown in the window bar, styled as a mono micro-label. */
+	title?: string;
+	/** Render a blinking prompt cursor after the transcript. */
+	cursor?: boolean;
+}
+
+const { title = "terminal", cursor = false } = Astro.props;
+---
+
+<div class="k-terminal">
+	<div class="k-terminal__bar" aria-hidden="true">
+		<span class="k-terminal__dot"></span>
+		<span class="k-terminal__dot"></span>
+		<span class="k-terminal__dot"></span>
+		<span class="k-terminal__title k-label">{title}</span>
+	</div>
+	<pre class="k-terminal__body"><code><slot />{
+			cursor && <span class="k-cursor" aria-hidden="true"></span>
+		}</code></pre>
+</div>
