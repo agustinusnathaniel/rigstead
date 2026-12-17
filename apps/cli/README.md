@@ -2,7 +2,7 @@
 
 A home for your self-hosted agents. Pick Hermes or OpenCode, and rigstead sets it up with Docker on your computer, keeps it updated, and can put it on your Coolify server.
 
-You need Docker and Node.js 24.16 or newer.
+You need Node.js 24.16 or newer, and Docker if the agent runs on this computer.
 
 ```sh
 npx rigstead@latest create
