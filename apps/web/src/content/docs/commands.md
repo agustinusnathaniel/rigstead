@@ -12,7 +12,7 @@ Every command takes `--dir <path>`, defaulting to the current folder.
 | `rigstead setup`                   | Open the agent's own setup wizard inside the container. On Coolify, print what to run in its Terminal. |
 | `rigstead down`                    | Stop the agent. Your data stays in its volumes.                                                        |
 | `rigstead status`                  | Show whether the agent is running and healthy.                                                         |
-| `rigstead logs [--follow]`         | Show the agent's logs, following new lines with `--follow` (Docker only).                              |
+| `rigstead logs [--follow]`         | Show the agent's logs. `--follow` keeps showing new lines with Docker; Coolify shows the latest.       |
 | `rigstead update [--to <release>]` | Show what changes, ask, then update. With Docker, runs the agent's own backup first where it has one.  |
 | `rigstead add <items...>`          | Add tool packs or keys, for example `add git OPENAI_API_KEY`.                                          |
 | `rigstead remove <items...>`       | Remove tool packs or keys. Removing a key also deletes it from `.env`.                                 |

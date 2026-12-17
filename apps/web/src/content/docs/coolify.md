@@ -38,4 +38,6 @@ including the file content Coolify needs for Hermes.
   update tell you what to run in the service's Terminal in Coolify.
 - If you change the domain of a Hermes setup, run `hermes webapp register --public-url` again with the
   new address.
+- Values in `.env` are sent to Coolify as written, so write keys out in full instead of referring to
+  another one with `${NAME}`.
 - A domain only applies to Coolify. A local Docker setup uses a port on this computer instead.
