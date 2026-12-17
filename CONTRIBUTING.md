@@ -16,3 +16,9 @@ Add it to `targets` in the catalog, describe how its Compose file differs in `co
 ## Before a pull request
 
 `vp check`, `vp test` and `pnpm -r build` have to pass.
+
+If someone using the `rigstead` command would notice your change, run `pnpm changeset`, choose patch or minor, and describe it for them. The command includes `packages/core`, so changes there count too. The website, docs and tests don't need one.
+
+## Releases
+
+Merging a changeset opens a pull request called "chore: version packages", which sets the new version and writes `apps/cli/CHANGELOG.md`. Merging that one publishes to npm and makes a GitHub release. GitHub doesn't run checks on that pull request, so the release workflow runs them on `main` before it publishes.

@@ -1,8 +1,22 @@
 {
   "name": "rigstead",
-  "version": "0.1.0",
-  "private": true,
+  "version": "0.0.0",
   "description": "A home for your self-hosted agents: set up, run and update Hermes or OpenCode with Docker or Coolify.",
+  "keywords": [
+    "agent",
+    "ai",
+    "coolify",
+    "docker",
+    "hermes",
+    "opencode",
+    "self-hosted"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/agustinusnathaniel/klyro.git",
+    "directory": "apps/cli"
+  },
   "bin": {
     "rigstead": "./dist/main.js"
   },
@@ -13,11 +27,15 @@
   "imports": {
     "#*": "./src/*"
   },
+  "publishConfig": {
+    "access": "public"
+  },
   "scripts": {
     "build": "vp pack",
     "check": "vp check",
     "dev": "node src/main.ts",
-    "test": "vp test"
+    "test": "vp test",
+    "prepack": "vp pack"
   },
   "dependencies": {
     "@clack/prompts": "catalog:",

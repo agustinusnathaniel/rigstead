@@ -2,13 +2,13 @@
 
 A home for your self-hosted agents. Pick Hermes or OpenCode, and rigstead sets it up, runs it, keeps it updated, and can put it on your Coolify server.
 
-Not published yet. From a clone, with Node.js 24.16 or newer and [Vite+](https://viteplus.dev):
+You need Docker and Node.js 24.16 or newer.
 
 ```sh
-vp install
-pnpm -r build
-node apps/cli/dist/main.js create
+npx rigstead@latest create
 ```
+
+This is an early version. Coolify support hasn't been tested on a real server yet.
 
 `create` asks a few questions, then offers to start the agent and open the agent's own setup.
 
@@ -32,7 +32,10 @@ rigstead owns everything outside the agent: image, storage, port, sign-in, updat
 
 ## Development
 
+With Node.js 24.16 or newer and [Vite+](https://viteplus.dev):
+
 ```sh
+vp install
 vp check                                  # format, lint and types
 vp test                                   # tests, no Docker needed
 node apps/cli/src/main.ts                 # the CLI from source
