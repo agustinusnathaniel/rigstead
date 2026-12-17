@@ -17,7 +17,7 @@ echo "$*" >> "$RIGSTEAD_TEST_HOME/docker.log"
 case "$*" in
   *" up "*) [ -e "$RIGSTEAD_TEST_HOME/broken" ] && exit 1; touch "$RIGSTEAD_TEST_HOME/running" ;;
   *" down"*) rm -f "$RIGSTEAD_TEST_HOME/running" ;;
-  "volume ls"*) [ -e "$RIGSTEAD_TEST_HOME/a/.env" ] && echo a_data ;;
+  "volume ls"*) [ -e "$RIGSTEAD_TEST_HOME/a/.env" ] && echo a_data; exit 0 ;;
   *backup*) [ -e "$RIGSTEAD_TEST_HOME/no-backup" ] && exit 1; exit 0 ;;
   *" ps "*) [ -e "$RIGSTEAD_TEST_HOME/running" ] && echo "running healthy"; exit 0 ;;
 esac
@@ -107,6 +107,16 @@ describe("running with Docker", () => {
     expect((await stat(join(home, "a/.env"))).mode & 0o777).toBe(0o600);
   });
 
+  it("keeps the values of a .env with Windows line endings", async () => {
+    await rigstead(["up", "--dir", "a"]);
+    const filled = (await read("a/.env")).replace("OPENAI_API_KEY=", "OPENAI_API_KEY=mine");
+    const windows = filled.replaceAll("\n", "\r\n");
+    await writeFile(join(home, "a/.env"), windows);
+    const { output } = await rigstead(["up", "--dir", "a"]);
+    expect(output).not.toContain("Still empty");
+    expect(await read("a/.env")).toBe(windows);
+  });
+
   it("never prints the password", async () => {
     const { output } = await rigstead(["up", "--dir", "a"]);
     const password = /BASIC_AUTH_PASSWORD=(.+)/.exec(await read("a/.env"))?.[1];
@@ -142,6 +152,12 @@ describe("running with Docker", () => {
     expect(backup).toBeGreaterThan(-1);
     expect(calls.findLastIndex((call) => call.includes(" up "))).toBeGreaterThan(backup);
     expect(await read("a/compose.yaml")).toContain("hermes-agent:v9.9.9");
+  });
+
+  it("has nothing to back up before the first start", async () => {
+    const result = await rigstead(["update", "--dir", "a", "--to", "v9.9.9", "--yes"]);
+    expect(result.code).toBe(0);
+    expect((await dockerCalls()).some((call) => call.includes("hermes backup"))).toBe(false);
   });
 
   it("also backs up a stopped agent, and changes nothing when that fails", async () => {

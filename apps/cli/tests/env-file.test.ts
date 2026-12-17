@@ -19,6 +19,8 @@ describe(".env", () => {
     ["KEY='a # b' # note", "a # b"],
     ['KEY="say \\"hi\\""', 'say "hi"'],
     ["KEY=first\nKEY=second", "second"],
+    ["KEY=value\r", "value"],
+    ["export KEY='a b' # note\r\nKEY=second\r", "second"],
   ])("reads %j like Docker Compose", (text, value) => {
     expect(readValues(text).get("KEY")).toBe(value);
     expect(removeValue(`MINE=1\n${text}\n`, "KEY")).toBe("MINE=1\n");

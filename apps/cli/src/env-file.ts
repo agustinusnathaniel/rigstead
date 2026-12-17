@@ -1,7 +1,8 @@
 /** Reads and changes `.env` the way Docker Compose reads it, keeping the user's other lines. */
 import { renderEnvironmentLine, type EnvironmentEntry } from "@rigstead/core/generate";
 
-const assignment = /^\s*(?:export\s+)?([A-Za-z_]\w*)\s*=(.*)$/;
+// The optional \r is for files saved with Windows line endings.
+const assignment = /^\s*(?:export\s+)?([A-Za-z_]\w*)\s*=(.*)\r?$/;
 const singleQuoted = /^'((?:\\'|[^'])*)'/;
 const doubleQuoted = /^"((?:\\.|[^"\\])*)"/;
 
