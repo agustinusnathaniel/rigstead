@@ -1,0 +1,12 @@
+version: 1
+name: my-code
+agent: opencode
+release: 2.6.0
+target: coolify
+domain: code.example.com
+tools:
+  - git
+  - node
+  - claude-code
+keys:
+  - OPENCODE_API_KEY
