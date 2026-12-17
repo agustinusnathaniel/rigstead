@@ -1,0 +1,9 @@
+version: 1
+name: my-hermes
+agent: hermes
+release: v1.0.6
+target: coolify
+domain: hermes.example.com
+keys:
+  - OPENCODE_GO_API_KEY
+  - TELEGRAM_BOT_TOKEN

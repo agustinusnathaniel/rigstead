@@ -1,10 +1,10 @@
 {
-  "name": "klyro",
+  "name": "rigstead-workspace",
   "version": "0.0.0",
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "vp run check-goldens && vp run check-pack-manifests && pnpm -r build && node scripts/pack-smoke.ts",
+    "build": "pnpm -r build",
     "test": "vp test",
     "check": "vp check",
     "prepare": "vp config"

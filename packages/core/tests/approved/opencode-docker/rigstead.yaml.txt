@@ -1,0 +1,10 @@
+version: 1
+name: my-code
+agent: opencode
+release: 2.6.0
+target: docker
+port: 4100
+tools:
+  - git
+  - node
+  - claude-code

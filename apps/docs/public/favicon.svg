@@ -1,6 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect width="64" height="64" rx="14" fill="#09090b"/>
-  <path d="M32 42.8 54 52.4 32 62 10 52.4Z" fill="#2fbf95" opacity="0.38" transform="translate(0 -6)"/>
-  <path d="M32 27.8 54 37.4 32 47 10 37.4Z" fill="#2fbf95" opacity="0.66" transform="translate(0 -6)"/>
-  <path d="M32 12.8 54 22.4 32 32 10 22.4Z" fill="#2fbf95" transform="translate(0 -6)"/>
-</svg>

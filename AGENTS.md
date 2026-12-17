@@ -1,3 +1,12 @@
+# rigstead
+
+A home for self-hosted agents. Read [docs/design.md](docs/design.md) before changing behaviour.
+
+- rigstead owns everything outside the agent; the agent's own CLI owns everything inside. Before adding a feature, check that `hermes` or `opencode` doesn't already do it.
+- `packages/core` is the only place for the catalog, the setup format and file generation. It stays pure and browser-safe; the CLI and the website both use it and never restate its rules.
+- Effect is used for schemas in `core` and for services, typed errors and workflows in `apps/cli`.
+- `packages/core/tests/approved` holds reviewed output. After `vp test -u`, read the diff.
+
 <!--VITE PLUS START-->
 
 # Using Vite+, the Unified Toolchain for the Web
