@@ -1,0 +1,26 @@
+{
+  "name": "@rigstead/web",
+  "version": "0.1.0-alpha.0",
+  "private": true,
+  "description": "Website and documentation for rigstead, a home for self-hosted agents.",
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "astro": "astro"
+  },
+  "dependencies": {
+    "@astrojs/preact": "catalog:",
+    "@astrojs/starlight": "^0.41.8",
+    "@fontsource-variable/geist-mono": "^5.3.0",
+    "@fontsource-variable/onest": "catalog:",
+    "@rigstead/core": "workspace:*",
+    "astro": "^7.2.6",
+    "fflate": "catalog:",
+    "preact": "catalog:"
+  },
+  "engines": {
+    "node": ">=24.16.x"
+  }
+}
