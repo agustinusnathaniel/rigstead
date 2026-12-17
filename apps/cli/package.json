@@ -1,0 +1,36 @@
+{
+  "name": "rigstead",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A home for your self-hosted agents: set up, run and update Hermes or OpenCode with Docker or Coolify.",
+  "bin": {
+    "rigstead": "./dist/main.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "type": "module",
+  "imports": {
+    "#*": "./src/*"
+  },
+  "scripts": {
+    "build": "vp pack",
+    "check": "vp check",
+    "dev": "node src/main.ts",
+    "test": "vp test"
+  },
+  "dependencies": {
+    "@clack/prompts": "catalog:",
+    "citty": "catalog:",
+    "diff": "^8.0.2",
+    "effect": "catalog:",
+    "yaml": "catalog:"
+  },
+  "devDependencies": {
+    "@rigstead/core": "workspace:*",
+    "@types/node": "catalog:"
+  },
+  "engines": {
+    "node": ">=24.16"
+  }
+}
