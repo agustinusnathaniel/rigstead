@@ -19,6 +19,7 @@ catalog:
   preact: ^11.3.0
   "@astrojs/preact": ^6.1.7
   fflate: ^0.8.4
+  astro: ^7.5.2
 
 overrides:
   vite: "catalog:"
