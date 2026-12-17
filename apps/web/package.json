@@ -17,7 +17,7 @@
     "@fontsource-variable/geist-mono": "^5.3.0",
     "@fontsource-variable/onest": "catalog:",
     "@rigstead/core": "workspace:*",
-    "astro": "^7.2.6",
+    "astro": "catalog:",
     "fflate": "catalog:",
     "preact": "catalog:"
   },
