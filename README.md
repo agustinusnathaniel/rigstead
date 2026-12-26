@@ -1,6 +1,16 @@
 # rigstead
 
-A home for your self-hosted agents. Pick Hermes or OpenCode, and rigstead sets it up, runs it, keeps it updated, and can put it on your Coolify server.
+> A home for your self-hosted agents
+
+[![npm version](https://img.shields.io/npm/v/rigstead.svg)](https://www.npmjs.com/package/rigstead)
+[![npm downloads](https://img.shields.io/npm/dm/rigstead.svg)](https://www.npmjs.com/package/rigstead)
+[![License](https://img.shields.io/npm/l/rigstead.svg)](https://github.com/agustinusnathaniel/rigstead/blob/main/LICENSE)
+
+rigstead sets up a self-hosted AI agent for you, runs it and keeps it updated. It works with [Hermes](https://github.com/NousResearch/hermes-agent) and [OpenCode](https://github.com/anomalyco/opencode), on your own computer with Docker or on your server with Coolify.
+
+This is an early version. Coolify support hasn't been tested on a real server yet.
+
+## Quick start
 
 You need Node.js 24.16 or newer, and Docker if the agent runs on this computer.
 
@@ -8,29 +18,49 @@ You need Node.js 24.16 or newer, and Docker if the agent runs on this computer.
 npx rigstead@latest create
 ```
 
-This is an early version. Coolify support hasn't been tested on a real server yet.
+`create` asks a few questions, then offers to start the agent and open the agent's own setup. You can also give the answers up front:
 
-`create` asks a few questions, then offers to start the agent and open the agent's own setup.
+```sh
+npx rigstead@latest create my-agent --agent opencode --tools git,node --keys OPENAI_API_KEY
+```
 
-| Command          | What it does                                                    |
-| ---------------- | --------------------------------------------------------------- |
-| `create [name]`  | Make a new setup                                                |
-| `up`             | Start it, or apply changes to `rigstead.yaml`                   |
-| `setup`          | Open the agent's own setup                                      |
-| `status`, `logs` | See how it's doing                                              |
-| `add`, `remove`  | Change tool packs and keys                                      |
-| `update`         | Move to a newer release, after a backup where the agent has one |
-| `down`           | Stop it and keep its data                                       |
+Prefer clicking? [Choose your setup on the website](https://klyro-bz4.pages.dev), then copy the command or download the files.
 
-rigstead owns everything outside the agent: image, storage, port, sign-in, updates. Providers, models, chat channels and memory belong to the agent's own commands. [docs/design.md](docs/design.md) explains why.
+## What you get
 
-## Layout
+A folder with a short `rigstead.yaml` and an ordinary Docker Compose project made from it. It runs without rigstead too.
+
+- **Sign-in from the start.** On your computer, rigstead creates the password and keeps it in a private `.env`.
+- **Updates you can check first.** You see what will change. With Docker, Hermes is backed up before it moves to a new release.
+- **Your edits stay yours.** Put them in `compose.override.yaml`, which rigstead never touches.
+
+Models, providers, chat channels and memory are set up with the agent's own commands.
+
+## Commands
+
+| Command          | What it does                                  |
+| ---------------- | --------------------------------------------- |
+| `create [name]`  | Make a new setup                              |
+| `up`             | Start it, or apply changes to `rigstead.yaml` |
+| `setup`          | Open the agent's own setup                    |
+| `status`, `logs` | See how it's doing                            |
+| `add`, `remove`  | Change tool packs and keys                    |
+| `update`         | Move to a newer release of the agent          |
+| `down`           | Stop it and keep its data                     |
+
+Run them from the setup's folder, or point to it with `--dir`. The [command guide](https://klyro-bz4.pages.dev/commands/) lists every option.
+
+## Contributing
+
+[CONTRIBUTING.md](CONTRIBUTING.md) explains how to add an agent or a place to run, and how releases work. [docs/design.md](docs/design.md) explains what rigstead does and what it leaves to the agent.
+
+### Layout
 
 - `packages/core`: the agent catalog, the `rigstead.yaml` format and the file generator
 - `apps/cli`: the `rigstead` command
 - `apps/web`: the website with the chooser and the docs
 
-## Development
+### Development
 
 With Node.js 24.16 or newer and [Vite+](https://viteplus.dev):
 

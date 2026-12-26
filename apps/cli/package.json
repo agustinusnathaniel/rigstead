@@ -1,17 +1,24 @@
 {
   "name": "rigstead",
   "version": "0.0.0",
-  "description": "A home for your self-hosted agents: set up, run and update Hermes or OpenCode with Docker or Coolify.",
+  "description": "Set up, run and update self-hosted AI agents like Hermes and OpenCode, with Docker or Coolify",
   "keywords": [
-    "agent",
-    "ai",
+    "ai-agent",
+    "cli",
     "coolify",
     "docker",
+    "docker-compose",
     "hermes",
+    "hermes-agent",
     "opencode",
     "self-hosted"
   ],
+  "homepage": "https://klyro-bz4.pages.dev",
+  "bugs": {
+    "url": "https://github.com/agustinusnathaniel/rigstead/issues"
+  },
   "license": "MIT",
+  "author": "agustinusnathaniel",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/agustinusnathaniel/rigstead.git",
