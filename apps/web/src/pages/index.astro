@@ -1,126 +1,60 @@
 ---
-import "../styles/custom.css";
-import logoUrl from "../assets/logo.svg";
+import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
 import { Chooser } from "../components/chooser";
 ---
 
-<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>rigstead: a home for your self-hosted agents</title>
-    <meta name="description" content="Pick an agent and where it runs, then copy the command or download the files. rigstead gives self-hosted agents a home." />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <script is:inline>
-      (() => {
-        const stored = localStorage.getItem("starlight-theme");
-        const dark =
-          stored === "dark" ||
-          (stored !== "light" && matchMedia("(prefers-color-scheme: dark)").matches);
-        document.documentElement.dataset.theme = dark ? "dark" : "light";
-      })();
-    </script>
-  </head>
-  <body>
-    <a class="skip-link" href="#main">Skip to content</a>
-    <header class="site-head">
-      <div class="wrap head-row">
-        <a class="brand" href="/">
-          <img src={logoUrl.src} alt="" width="26" height="26" />
-          <span>rigstead</span>
-        </a>
-        <nav class="head-nav" aria-label="Primary">
-          <a href="/quickstart/">Docs</a>
-          <button type="button" id="theme-toggle" class="theme-toggle">Switch theme</button>
-        </nav>
-      </div>
-    </header>
+<StarlightPage
+  frontmatter={{
+    title: "A home for your self-hosted agents",
+    description:
+      "Pick an agent and where it runs, then copy the command or download the files. rigstead gives self-hosted agents a home.",
+    template: "splash",
+    hero: {
+      title: "A home for your self-hosted agents.",
+      tagline:
+        "rigstead sets an agent up on your computer or your server, keeps it running and updates it. Pick an agent and where it runs below, then copy the command or download the files.",
+    },
+  }}
+>
+  <div class="home not-content">
+    <section class="chooser-section" aria-labelledby="chooser-heading">
+      <h2 id="chooser-heading">Choose your setup</h2>
+      <p class="chooser-lead">
+        Your choices live in the link, so you can share them. Nothing here asks for a password or
+        a key value, only key names.
+      </p>
+      <Chooser client:load />
+    </section>
 
-    <main id="main">
-      <section class="wrap intro">
-        <h1>A home for your self-hosted agents.</h1>
-        <p>
-          rigstead sets an agent up on your computer or your server, keeps it running and updates
-          it. Pick an agent and where it runs below, then copy the command or download the files.
-        </p>
-      </section>
-
-      <section class="wrap chooser-section" aria-labelledby="chooser-heading">
-        <h2 id="chooser-heading">Choose your setup</h2>
-        <p class="chooser-lead">
-          Your choices live in the link, so you can share them. Nothing here asks for a password or
-          a key value, only key names.
-        </p>
-        <Chooser client:load />
-      </section>
-
-      <section class="wrap steps" aria-labelledby="steps-heading">
-        <h2 id="steps-heading">From here to running</h2>
-        <ol>
-          <li>
-            <strong>Copy the command, or download the .zip.</strong>
-            <span>The command recreates this exact setup on your computer.</span>
-          </li>
-          <li>
-            <strong>Run <code>rigstead up</code>.</strong>
-            <span>It starts the agent, waits until it is healthy, and prints the address.</span>
-          </li>
-          <li>
-            <strong>Finish setup inside the agent.</strong>
-            <span>Providers, logins and chat channels belong to the agent itself.</span>
-          </li>
-        </ol>
-        <p class="steps-note">
-          rigstead owns everything outside the agent. Everything inside belongs to the agent's own
-          commands. <a href="/how-it-works/">How it works</a>
-        </p>
-      </section>
-    </main>
-
-    <footer class="site-foot">
-      <div class="wrap foot-row">
-        <span class="brand brand-small">
-          <img src={logoUrl.src} alt="" width="20" height="20" />
-          <span>rigstead</span>
-        </span>
-        <nav aria-label="Footer">
-          <a href="/quickstart/">Docs</a>
-        </nav>
-      </div>
-    </footer>
-
-    <script is:inline>
-      document.getElementById("theme-toggle")?.addEventListener("click", () => {
-        const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
-        document.documentElement.dataset.theme = next;
-        localStorage.setItem("starlight-theme", next);
-      });
-    </script>
-  </body>
-</html>
+    <section class="steps" aria-labelledby="steps-heading">
+      <h2 id="steps-heading">From here to running</h2>
+      <ol>
+        <li>
+          <strong>Copy the command, or download the .zip.</strong>
+          <span>The command recreates this exact setup on your computer.</span>
+        </li>
+        <li>
+          <strong>Run <code>rigstead up</code>.</strong>
+          <span>It starts the agent, waits until it is healthy, and prints the address.</span>
+        </li>
+        <li>
+          <strong>Finish setup inside the agent.</strong>
+          <span>Providers, logins and chat channels belong to the agent itself.</span>
+        </li>
+      </ol>
+      <p class="steps-note">
+        rigstead owns everything outside the agent. Everything inside belongs to the agent's own
+        commands. <a href="/how-it-works/">How it works</a>
+      </p>
+    </section>
+  </div>
+</StarlightPage>
 
 <style>
-  * { box-sizing: border-box; }
-  body { margin: 0; background: var(--r-bg); color: var(--r-muted); font-size: 1.0625rem; line-height: 1.65; }
-  .wrap { width: min(72rem, 100% - 2rem); margin-inline: auto; }
-  .skip-link { position: absolute; left: -100vw; top: 0; z-index: 50; padding: 0.6rem 1rem; background: var(--r-bg); border: 1px solid var(--r-border-strong); border-radius: 0 0 8px 0; color: var(--r-fg); }
-  .skip-link:focus-visible { left: 0; }
-  .site-head { position: sticky; top: 0; z-index: 20; border-bottom: 1px solid var(--r-border); background: color-mix(in oklab, var(--r-bg) 88%, transparent); backdrop-filter: blur(8px); }
-  .head-row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding-block: 0.8rem; }
-  .brand { display: inline-flex; align-items: center; gap: 0.55rem; color: var(--r-fg); font-weight: 650; font-size: 1.125rem; text-decoration: none; }
-  .brand-small { font-size: 1rem; }
-  .head-nav { display: flex; align-items: center; gap: 1.25rem; }
-  .head-nav a, .site-foot a { color: var(--r-muted); text-decoration: none; }
-  .head-nav a:hover, .site-foot a:hover { color: var(--r-fg); }
-  .theme-toggle { min-height: 44px; padding: 0.4rem 0.8rem; border: 1px solid var(--r-border-strong); border-radius: 8px; background: transparent; color: var(--r-fg); font: inherit; font-size: 0.9rem; cursor: pointer; }
-  .intro { padding-top: 3.5rem; max-width: 72rem; }
-  .intro h1 { margin: 0; max-width: 16ch; color: var(--r-fg); font-size: clamp(2.25rem, 5.5vw, 3.4rem); line-height: 1.05; }
-  .intro p { margin: 1rem 0 0; max-width: 38rem; font-size: 1.125rem; }
-  .chooser-section { padding-top: 2.5rem; }
+  .home { font-size: 1.0625rem; line-height: 1.65; }
   .chooser-section h2, .steps h2 { margin: 0 0 0.5rem; color: var(--r-fg); font-size: 1.5rem; }
   .chooser-lead { margin: 0 0 1.25rem; max-width: 42rem; }
-  .steps { padding-block: 3.5rem 4rem; }
+  .steps { padding-block: 3.5rem 2rem; }
   .steps ol { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; margin: 1.25rem 0 0; padding: 0; list-style: none; counter-reset: step; }
   .steps li { counter-increment: step; padding: 1.1rem 1.15rem; border: 1px solid var(--r-border); border-radius: 12px; background: var(--r-surface); }
   .steps li::before { content: counter(step); display: block; margin-bottom: 0.5rem; font-family: var(--font-mono); font-size: 0.85rem; color: var(--r-accent-text); }
@@ -128,10 +62,7 @@ import { Chooser } from "../components/chooser";
   .steps li span { display: block; margin-top: 0.35rem; font-size: 0.95rem; }
   .steps-note { margin: 1.25rem 0 0; max-width: 44rem; }
   .steps a { color: var(--r-accent-text); text-underline-offset: 3px; }
-  .site-foot { border-top: 1px solid var(--r-border); }
-  .foot-row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding-block: 1.4rem; }
   @media (max-width: 44rem) {
-    .intro { padding-top: 2.5rem; }
     .steps ol { grid-template-columns: minmax(0, 1fr); }
   }
 </style>

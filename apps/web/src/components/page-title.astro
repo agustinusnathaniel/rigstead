@@ -1,0 +1,11 @@
+---
+import PageTitle from "@astrojs/starlight/components/PageTitle.astro";
+// The plugin only exports its whole page title, so this reaches for the buttons by path.
+import PageActions from "../../node_modules/starlight-page-actions/components/PageActions.astro";
+---
+
+<PageTitle />
+{/* Without this, "Share on Telegram" makes every page a search result for "telegram". */}
+<div data-pagefind-ignore>
+  <PageActions />
+</div>

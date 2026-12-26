@@ -111,6 +111,15 @@ header.site-header {
   background: color-mix(in oklab, var(--r-surface) 9%, var(--r-bg));
 }
 
+.site-title {
+  gap: 0.6rem;
+}
+
+/* Keeps the chooser near the top of the homepage. */
+.hero {
+  padding-block: clamp(1.5rem, 4vw, 3rem) 1rem;
+}
+
 nav.sidebar-content {
   border-right: 1px solid var(--r-border);
 }
@@ -121,7 +130,7 @@ nav.sidebar-content {
   border-radius: 6px;
 }
 
-.main-pane a {
+.sl-markdown-content a {
   color: var(--r-accent-text);
   text-underline-offset: 3px;
 }
