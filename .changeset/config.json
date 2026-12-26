@@ -1,6 +1,6 @@
 {
   "$schema": "https://unpkg.com/@changesets/config@4.0.0/schema.json",
-  "changelog": ["@changesets/changelog-github", { "repo": "agustinusnathaniel/klyro" }],
+  "changelog": ["@changesets/changelog-github", { "repo": "agustinusnathaniel/rigstead" }],
   "commit": false,
   "fixed": [],
   "linked": [],
