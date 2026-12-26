@@ -37,7 +37,7 @@ export default defineConfig({
           description:
             "rigstead is a command line tool that sets up, runs and updates self-hosted AI agents (Hermes and OpenCode) with Docker or Coolify.",
           details:
-            "Start with `npx rigstead@latest create`. rigstead owns everything outside the agent. Models, providers, chat channels and memory are set with the agent's own commands. Every page is also available as Markdown: replace the trailing slash with `.md`.",
+            "Start with `npx rigstead@latest create`. rigstead owns everything outside the agent. Models, providers, chat channels and memory are set with the agent's own commands. Every documentation page is also available as Markdown: replace the trailing slash with `.md`.",
           optionalLinks: [
             { label: "Source code", url: repository },
             { label: "rigstead on npm", url: "https://www.npmjs.com/package/rigstead" },

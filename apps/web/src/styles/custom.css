@@ -18,7 +18,6 @@
   --r-accent-dim: color-mix(in oklab, var(--r-accent) 14%, transparent);
   --r-on-accent: #06231d;
   --r-danger: oklch(0.82 0.13 27);
-  --r-danger-dim: color-mix(in oklab, var(--r-danger) 12%, transparent);
   color-scheme: dark;
   --sl-font: var(--font-sans);
   --sl-font-mono: var(--font-mono);
@@ -62,7 +61,6 @@
   --r-accent-dim: color-mix(in oklab, var(--r-accent) 10%, transparent);
   --r-on-accent: #ffffff;
   --r-danger: oklch(0.48 0.16 27);
-  --r-danger-dim: color-mix(in oklab, var(--r-danger) 10%, transparent);
   color-scheme: light;
   --sl-color-gray-4: #7d8a81;
   --sl-color-gray-5: #c3ccc4;
@@ -106,11 +104,6 @@ kbd {
   border-radius: 3px;
 }
 
-header.site-header {
-  border-bottom: 1px solid var(--r-border);
-  background: color-mix(in oklab, var(--r-surface) 9%, var(--r-bg));
-}
-
 .site-title {
   gap: 0.6rem;
 }
@@ -118,10 +111,6 @@ header.site-header {
 /* Keeps the chooser near the top of the homepage. */
 .hero {
   padding-block: clamp(1.5rem, 4vw, 3rem) 1rem;
-}
-
-nav.sidebar-content {
-  border-right: 1px solid var(--r-border);
 }
 
 .sidebar-content a[aria-current="page"] {
@@ -180,11 +169,6 @@ blockquote {
   border: 1px solid var(--r-border);
   border-inline-start: 2px solid var(--r-border-strong);
   background: color-mix(in oklab, var(--r-fg) 3%, var(--r-bg));
-}
-
-footer.site-footer {
-  border-top: 1px solid var(--r-border);
-  background: var(--r-bg);
 }
 
 @media (prefers-reduced-motion: reduce) {
