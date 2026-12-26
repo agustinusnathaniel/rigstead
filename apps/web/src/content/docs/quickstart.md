@@ -3,8 +3,8 @@ title: Quickstart
 description: Set up a self-hosted agent with rigstead, on this computer or on Coolify.
 ---
 
-rigstead is in development and not yet published to npm. The steps below describe the command the
-chooser on the home page builds for you.
+You need Node.js 24.16 or newer, and Docker if the agent runs on this computer. rigstead is an early
+version, and Coolify support hasn't been tested on a real server yet.
 
 ## On this computer
 
