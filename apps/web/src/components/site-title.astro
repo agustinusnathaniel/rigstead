@@ -1,0 +1,39 @@
+---
+import SiteTitle from "@astrojs/starlight/components/SiteTitle.astro";
+
+const { hasSidebar } = Astro.locals.starlightRoute;
+---
+
+<SiteTitle />
+{
+  !hasSidebar && (
+    <nav aria-label="Main">
+      <a href="/quickstart/">Docs</a>
+      <a href="/commands/">Commands</a>
+      <a href="/how-it-works/">How it works</a>
+    </nav>
+  )
+}
+
+<style>
+  nav {
+    display: flex;
+    gap: 1.5rem;
+    margin-inline-start: 1.5rem;
+    white-space: nowrap;
+  }
+  a {
+    padding-block: 0.6rem;
+    color: var(--r-muted);
+    text-decoration: none;
+  }
+  a:hover {
+    color: var(--r-fg);
+  }
+  /* Phones keep only "Docs", which opens the page with the full menu. */
+  @media (width < 64rem) {
+    a:not(:first-child) {
+      display: none;
+    }
+  }
+</style>
