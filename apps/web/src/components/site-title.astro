@@ -19,16 +19,23 @@ const { hasSidebar } = Astro.locals.starlightRoute;
   nav {
     display: flex;
     gap: 1.5rem;
-    margin-inline-start: 1.5rem;
+    margin-inline-start: clamp(1rem, 3vw, 2.25rem);
     white-space: nowrap;
   }
   a {
-    padding-block: 0.6rem;
+    padding-block: 0.7rem;
+    font-weight: 500;
+    font-size: 0.925rem;
     color: var(--r-muted);
     text-decoration: none;
   }
-  a:hover {
+  a:active {
     color: var(--r-fg);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    a:hover {
+      color: var(--r-fg);
+    }
   }
   /* Phones keep only "Docs", which opens the page with the full menu. */
   @media (width < 64rem) {

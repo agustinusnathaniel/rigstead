@@ -1,68 +1,54 @@
 ---
 import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
 import { Chooser } from "../components/chooser";
+import "../styles/home.css";
 ---
 
 <StarlightPage
   frontmatter={{
     title: "A home for your self-hosted agents",
     description:
-      "Pick an agent and where it runs, then copy the command or download the files. rigstead gives self-hosted agents a home.",
+      "Run Hermes or OpenCode with Docker or Coolify. Choose a setup, inspect the generated files, then copy the command or download the project.",
     template: "splash",
+    next: false,
     hero: {
-      title: "A home for your self-hosted agents.",
+      title: "A home for your <span>self-hosted agents.</span>",
       tagline:
-        "rigstead sets an agent up on your computer or your server, keeps it running and updates it. Pick an agent and where it runs below, then copy the command or download the files.",
+        "Run Hermes or OpenCode on your computer or your server. The rigstead CLI generates your Compose files, starts your agent and handles updates.",
+      actions: [
+        { text: "Read the quickstart", link: "/quickstart/", icon: "right-arrow" },
+        { text: "How it works", link: "/how-it-works/", variant: "minimal" },
+      ],
     },
   }}
 >
-  <div class="home not-content">
-    <section class="chooser-section" aria-labelledby="chooser-heading">
-      <h2 id="chooser-heading">Choose your setup</h2>
-      <p class="chooser-lead">
-        Your choices live in the link, so you can share them. Nothing here asks for a password or
-        a key value, only key names.
-      </p>
-      <Chooser client:load />
-    </section>
+  <section class="setup not-content" aria-labelledby="chooser-heading">
+    <h2 id="chooser-heading">Build your setup</h2>
+    <Chooser client:load />
+    <p class="safety">
+      The link stores your choices. Add secret values to <code>.env</code> on your computer, never here.
+    </p>
+  </section>
 
-    <section class="steps" aria-labelledby="steps-heading">
-      <h2 id="steps-heading">From here to running</h2>
-      <ol>
-        <li>
-          <strong>Copy the command, or download the .zip.</strong>
-          <span>The command recreates this exact setup on your computer.</span>
-        </li>
-        <li>
-          <strong>Run <code>rigstead up</code>.</strong>
-          <span>It starts the agent, waits until it is healthy, and prints the address.</span>
-        </li>
-        <li>
-          <strong>Finish setup inside the agent.</strong>
-          <span>Providers, logins and chat channels belong to the agent itself.</span>
-        </li>
-      </ol>
-      <p class="steps-note">
-        rigstead owns everything outside the agent. Everything inside belongs to the agent's own
-        commands. <a href="/how-it-works/">How it works</a>
-      </p>
-    </section>
-  </div>
+  <section class="steps not-content" aria-labelledby="steps-heading">
+    <h2 id="steps-heading">From setup to sign-in</h2>
+    <ol>
+      <li>
+        <h3>Create the project</h3>
+        <p>Run the command with Node.js 24.16 or newer, or unpack the zip. For a local setup, you’ll also need Docker.</p>
+        <a href="/quickstart/">Quickstart →</a>
+      </li>
+      <li>
+        <h3>Start your agent</h3>
+        <p>Install rigstead, open your project folder and run <code>rigstead up</code>. It prints the address once the agent is healthy.</p>
+        <a href="/commands/">CLI commands →</a>
+      </li>
+      <li>
+        <h3>Make it yours</h3>
+        <p>Use the agent’s own tools to sign in, choose a model and configure the services you want to use.</p>
+        <a href="/hermes/">Hermes →</a>
+        <a href="/opencode/">OpenCode →</a>
+      </li>
+    </ol>
+  </section>
 </StarlightPage>
-
-<style>
-  .home { font-size: 1.0625rem; line-height: 1.65; }
-  .chooser-section h2, .steps h2 { margin: 0 0 0.5rem; color: var(--r-fg); font-size: 1.5rem; }
-  .chooser-lead { margin: 0 0 1.25rem; max-width: 42rem; }
-  .steps { padding-block: 3.5rem 2rem; }
-  .steps ol { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; margin: 1.25rem 0 0; padding: 0; list-style: none; counter-reset: step; }
-  .steps li { counter-increment: step; padding: 1.1rem 1.15rem; border: 1px solid var(--r-border); border-radius: 12px; background: var(--r-surface); }
-  .steps li::before { content: counter(step); display: block; margin-bottom: 0.5rem; font-family: var(--font-mono); font-size: 0.85rem; color: var(--r-accent-text); }
-  .steps strong { display: block; color: var(--r-fg); }
-  .steps li span { display: block; margin-top: 0.35rem; font-size: 0.95rem; }
-  .steps-note { margin: 1.25rem 0 0; max-width: 44rem; }
-  .steps a { color: var(--r-accent-text); text-underline-offset: 3px; }
-  @media (max-width: 44rem) {
-    .steps ol { grid-template-columns: minmax(0, 1fr); }
-  }
-</style>

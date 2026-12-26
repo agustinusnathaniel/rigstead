@@ -8,7 +8,11 @@ version, and Coolify support hasn't been tested on a real server yet.
 
 ## On this computer
 
-1. Pick your agent and options on the [chooser](/), or write the create command yourself:
+1. Pick your agent and Docker in the [setup chooser](/). Open **Project settings** to change
+   the folder name or port, add key names or choose extra tools for OpenCode. You can inspect
+   the generated files before copying the command or downloading the zip.
+
+   Or write the create command yourself:
 
    ```sh
    npx rigstead@latest create my-agent --agent hermes --target docker
