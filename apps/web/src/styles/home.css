@@ -1,0 +1,206 @@
+/* Keep Starlight's title, skip target and actions in the same grid as the live chooser. */
+.sl-container:has(.setup) {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  gap: 3rem clamp(2rem, 4vw, 4rem);
+  max-width: 72rem;
+  margin-inline: auto;
+  padding-top: clamp(1.5rem, 4vw, 3.5rem);
+}
+
+.sl-markdown-content:has(> .setup) {
+  display: contents;
+}
+
+.hero {
+  display: block;
+  padding: 3rem 0 0;
+}
+
+@media (width >= 62rem) and (height >= 45rem) {
+  /* Keep the introduction inside its grid row, above the steps. */
+  .hero .stack {
+    position: sticky;
+    top: var(--sl-nav-height);
+  }
+}
+
+.hero .stack,
+.hero .copy {
+  align-items: start;
+  gap: 1.4rem;
+  text-align: start;
+}
+
+.hero h1 {
+  font-size: clamp(2.5rem, 4.6vw, 4.125rem);
+  font-weight: 590;
+  line-height: 1.05;
+  letter-spacing: -0.058em;
+}
+
+.hero h1 span {
+  display: block;
+  color: var(--r-accent-text);
+}
+
+.hero .tagline {
+  max-width: 42ch;
+  color: var(--r-muted);
+  font-size: 1.125rem;
+  line-height: 1.6;
+  text-wrap: pretty;
+}
+
+.hero .actions {
+  gap: 1.25rem;
+}
+
+.hero .sl-link-button {
+  font-size: 0.95rem;
+  font-weight: 550;
+  padding-block: 0.8rem;
+}
+
+.hero .primary {
+  background: var(--r-fg);
+  border-color: var(--r-fg);
+  color: var(--r-bg);
+}
+
+.hero .stack::after,
+.steps::after {
+  content: "";
+  display: block;
+  margin-top: 1.6rem;
+  width: min(100%, 27rem);
+  aspect-ratio: 3;
+  background: url("../assets/cabin.svg") center / contain no-repeat;
+}
+
+.steps::after {
+  display: none;
+}
+
+.setup {
+  container-type: inline-size;
+  padding: 1.65rem 1.8rem;
+  background: var(--r-elevated);
+  border: 1px solid var(--r-border);
+  border-radius: 1.4rem;
+  box-shadow:
+    0 1px 3px #031d1312,
+    0 20px 60px #08261c0d;
+  line-height: 1.45;
+}
+
+.setup h2 {
+  margin-bottom: 1.1rem;
+  font-size: 1.35rem;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+}
+
+.setup .safety {
+  padding-top: 1rem;
+  border-top: 1px solid var(--r-border);
+  font-size: 0.85rem;
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+
+.steps {
+  grid-column: 1 / -1;
+  padding: 2.5rem 0;
+  border-top: 1px solid var(--r-border);
+  overflow-wrap: anywhere;
+}
+
+.sl-container:has(.setup) > footer:not(:has(a)) {
+  display: none;
+}
+
+.steps h2 {
+  font-size: 1.65rem;
+  letter-spacing: -0.04em;
+}
+
+.steps ol {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 2.5rem;
+  margin-top: 1.6rem;
+  padding: 0;
+  list-style: none;
+}
+
+.steps li::before {
+  content: counter(list-item, decimal-leading-zero);
+  font: 0.85rem var(--font-mono);
+  color: var(--r-accent-text);
+}
+
+.steps h3 {
+  margin-block: 0.5rem;
+  font-size: 1.1rem;
+}
+
+.steps p {
+  text-wrap: pretty;
+}
+
+.steps a {
+  display: inline-block;
+  padding-block: 0.7rem;
+  margin-inline-end: 1rem;
+  font-weight: 550;
+  text-decoration: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .steps a:hover,
+  .hero .minimal:hover {
+    text-decoration: underline;
+  }
+}
+
+@media (width < 62rem) {
+  .sl-container:has(.setup) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.5rem;
+    max-width: 40rem;
+    padding-top: 0.5rem;
+  }
+  .hero {
+    padding: 0;
+  }
+  .hero .stack::after,
+  .hero .actions {
+    display: none;
+  }
+  .hero .copy {
+    gap: 0.85rem;
+  }
+  .hero h1 {
+    font-size: clamp(1.875rem, 9vw, 3.25rem);
+  }
+  .hero .tagline {
+    font-size: 1rem;
+    line-height: 1.5;
+  }
+  .setup {
+    padding: 1rem;
+  }
+  .setup h2 {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+  .steps ol {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.25rem;
+  }
+  .steps::after {
+    display: block;
+    margin-top: 1rem;
+  }
+}

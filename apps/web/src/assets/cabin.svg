@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 200" fill="none" stroke="#498779" stroke-linejoin="round" stroke-linecap="round">
+  <defs>
+    <path id="pine" d="M0 0v-88m-4 19 4-12 6 13m-14 10 8-17 10 19m-22 9 12-20 14 22m-30 9 15-22 19 25m-38 8 20-25 21 29m-44 9 23-27 25 29m-42 7 17-21L19-2"/>
+    <pattern id="boards" width="6" height="6" patternUnits="userSpaceOnUse">
+      <path d="M0 0V6" stroke-width="2"/>
+    </pattern>
+  </defs>
+  <circle cx="415" cy="59" r="44" fill="#ed9157" stroke="none"/>
+  <g opacity=".65">
+    <path d="M4 128 72 79l28 9 83-61 12 15 13 2 36 32m120 19 42-12 62-41 58 49 24-14 42 23"/>
+    <path d="m75 79 21 26 87-78-50 70 34-25-10 29 40-33 5 16 9-7 4 12 12 6m199-25 42-28-23 42 20-10 7 9 10-8 44 16"/>
+    <path d="m87 26 12 3 6-9m10 21 8 1 7-5m210-16 10 3 10-7"/>
+  </g>
+  <g stroke-width="2">
+    <path d="m279 15 62 10 88 139h-67Z" fill="url(#boards)"/>
+    <path d="m175 164 98-155 98 155h-12L273 27l-86 137Z" fill="#277867"/>
+    <path d="M211 117h124m-126 4h128m-117 0v43m106-43v43m-80 0v-34h54v34m-27-34v34m0-135v88m-41-65h-1m13 22h58m-48-14v57m38-57v57"/>
+    <path d="M153 164h292v5H153zM234 174h78m-90 6h102m-114 7h126"/>
+  </g>
+  <use href="#pine" transform="translate(35 164) scale(.85)"/>
+  <use href="#pine" transform="translate(77 164) scale(1.25)"/>
+  <use href="#pine" transform="translate(117 164) scale(.77)"/>
+  <use href="#pine" transform="translate(145 164) scale(.48)"/>
+  <use href="#pine" transform="translate(457 164) scale(.74)"/>
+  <use href="#pine" transform="translate(504 164) scale(1.32)"/>
+  <use href="#pine" transform="translate(558 164) scale(.94)"/>
+  <path d="M4 164h590M22 176h94m-57 8h73m254-5h137m-114 10h45m-351 7h76"/>
+</svg>

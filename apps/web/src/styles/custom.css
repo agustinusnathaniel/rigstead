@@ -1,15 +1,16 @@
 @import "@fontsource-variable/onest";
 @import "@fontsource-variable/geist-mono";
+@import "./reader.css";
 
 :root {
   --font-sans:
     "Onest Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
   --font-mono: "Geist Mono Variable", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
-  --r-bg: #0a0d0c;
-  --r-surface: #121614;
-  --r-elevated: #171d1a;
-  --r-fg: #f2f5f3;
-  --r-muted: #a8b3ad;
+  --r-bg: #101112;
+  --r-surface: #1b1d1e;
+  --r-elevated: #0a0b0c;
+  --r-fg: #f1f4f3;
+  --r-muted: #afb7b5;
   --r-faint: #8fa099;
   --r-border: rgba(255, 255, 255, 0.1);
   --r-border-strong: rgba(255, 255, 255, 0.18);
@@ -21,6 +22,11 @@
   color-scheme: dark;
   --sl-font: var(--font-sans);
   --sl-font-mono: var(--font-mono);
+  --sl-sidebar-width: 16.5rem;
+  --sl-content-width: 46rem;
+  --sl-nav-height: calc(4.25rem + env(safe-area-inset-top));
+  --safe-x: max(env(safe-area-inset-left), env(safe-area-inset-right));
+  --sl-nav-pad-x: max(1.5rem, var(--safe-x));
   --sl-line-height: 1.65;
   --sl-color-white: var(--r-fg);
   --sl-color-gray-1: var(--r-fg);
@@ -37,22 +43,22 @@
   --sl-color-text-accent: var(--r-accent-text);
   --sl-color-text-invert: var(--r-on-accent);
   --sl-color-bg: var(--r-bg);
-  --sl-color-bg-nav: var(--r-surface);
+  --sl-color-bg-nav: var(--r-bg);
   --sl-color-bg-sidebar: var(--r-bg);
   --sl-color-bg-inline-code: var(--r-elevated);
   --sl-color-bg-accent: var(--r-accent);
   --sl-color-hairline-light: var(--r-border-strong);
   --sl-color-hairline: var(--r-border);
-  --sl-color-hairline-shade: rgba(0, 0, 0, 0.55);
+  --sl-color-hairline-shade: var(--r-border);
   --sl-color-backdrop-overlay: rgba(4, 8, 6, 0.66);
 }
 
 :root[data-theme="light"] {
-  --r-bg: #f6f7f5;
-  --r-surface: #eef0ed;
+  --r-bg: #f8f9f8;
+  --r-surface: #eff2f1;
   --r-elevated: #ffffff;
-  --r-fg: #19211d;
-  --r-muted: #45524b;
+  --r-fg: #14211e;
+  --r-muted: #4d5d58;
   --r-faint: #5a6a61;
   --r-border: #dde2dd;
   --r-border-strong: #c3ccc4;
@@ -69,7 +75,6 @@
   --sl-color-accent-high: oklch(0.36 0.09 172);
   --sl-color-accent-low: color-mix(in oklab, var(--r-accent) 14%, var(--r-bg));
   --sl-color-text-invert: #ffffff;
-  --sl-color-bg-nav: #eef0ed;
   --sl-color-bg-inline-code: var(--r-surface);
   --sl-color-bg-accent: oklch(0.43 0.1 172);
   --sl-color-hairline-shade: var(--r-border);
@@ -79,6 +84,17 @@
 body {
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
+  -webkit-text-size-adjust: 100%;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+:is(a, button, summary, select, label) {
+  touch-action: manipulation;
+}
+
+:is(button, summary, .site-title) {
+  -webkit-user-select: none;
+  user-select: none;
 }
 
 h1,
@@ -104,19 +120,81 @@ kbd {
   border-radius: 3px;
 }
 
+header.header {
+  padding-top: calc(var(--sl-nav-pad-y) + env(safe-area-inset-top));
+}
+
+.header .header {
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 1.5rem;
+}
+
+html:not([data-has-sidebar]) .header .header {
+  max-width: 72rem;
+  margin-inline: auto;
+}
+
+.title-wrapper {
+  container-type: inline-size;
+  flex: 1;
+}
+
 .site-title {
-  gap: 0.6rem;
+  color: var(--r-fg);
+  gap: 0.4rem;
+  font-size: 1.35rem;
+  letter-spacing: -0.045em;
 }
 
-/* Keeps the chooser near the top of the homepage. */
-.hero {
-  padding-block: clamp(1.5rem, 4vw, 3rem) 1rem;
+.site-title img {
+  height: 1.8rem;
 }
 
-.sidebar-content a[aria-current="page"] {
-  color: var(--r-accent-text);
-  background: var(--r-accent-dim);
-  border-radius: 6px;
+@container (width < 11rem) {
+  .site-title span {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+}
+
+@media (width >= 50rem) {
+  site-search button[data-open-modal] {
+    width: 14rem;
+    height: 2.375rem;
+    background: var(--r-surface);
+    border-color: var(--r-border);
+  }
+}
+
+@media (width < 50rem) {
+  :root {
+    --sl-nav-height: calc(3.6rem + env(safe-area-inset-top));
+    --sl-nav-pad-x: max(min(1rem, 5vw), var(--safe-x));
+    --sl-content-pad-x: max(1rem, var(--safe-x));
+    --sl-menu-button-size: 2.75rem;
+  }
+  .site-title {
+    font-size: 1.15rem;
+  }
+  .site-title img {
+    height: 1.55rem;
+  }
+  .header .header {
+    gap: 0.5rem;
+  }
+  :root button.sl-menu-button {
+    top: calc((var(--sl-nav-height) - var(--sl-menu-button-size) + env(safe-area-inset-top)) / 2);
+    justify-content: center;
+    align-items: center;
+    box-shadow: none;
+    background: transparent;
+    color: var(--r-fg);
+  }
+  .sidebar-pane {
+    overscroll-behavior: contain;
+    padding-inline: var(--safe-x);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
 }
 
 .sl-markdown-content a {
@@ -124,7 +202,7 @@ kbd {
   text-underline-offset: 3px;
 }
 
-.main-pane :not(pre) > code {
+.main-pane :not(pre) > code:where(:not(.setup *)) {
   border: 1px solid var(--r-border);
   border-radius: 5px;
   padding: 0.1em 0.35em;

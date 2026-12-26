@@ -19,6 +19,27 @@ export default defineConfig({
       disable404Route: true,
       description: "A home for your self-hosted agents.",
       logo: { src: "./src/assets/logo.svg" },
+      head: [
+        {
+          tag: "meta",
+          attrs: {
+            name: "viewport",
+            content: "width=device-width, initial-scale=1, viewport-fit=cover",
+          },
+        },
+        {
+          tag: "meta",
+          attrs: {
+            name: "theme-color",
+            media: "(prefers-color-scheme: light)",
+            content: "#f8f9f8",
+          },
+        },
+        {
+          tag: "meta",
+          attrs: { name: "theme-color", media: "(prefers-color-scheme: dark)", content: "#101112" },
+        },
+      ],
       customCss: ["./src/styles/custom.css"],
       components: {
         PageTitle: "./src/components/page-title.astro",
