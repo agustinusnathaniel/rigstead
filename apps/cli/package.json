@@ -1,6 +1,6 @@
 {
   "name": "rigstead",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Set up, run and update self-hosted AI agents like Hermes and OpenCode, with Docker or Coolify",
   "keywords": [
     "ai-agent",
